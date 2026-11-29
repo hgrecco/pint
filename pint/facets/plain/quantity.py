@@ -75,6 +75,18 @@ except ImportError:
     HAS_UNCERTAINTIES = False
 
 
+def _nominal_value_or_self(magnitude: Any) -> Any:
+    """Return the value to use when comparing a magnitude.
+
+    A ``Measurement`` stores its magnitude as an ``uncertainties`` object. The
+    ordering operators of these objects are deprecated: they emit a
+    ``FutureWarning`` and will be removed in a future release of
+    ``uncertainties``. They compared the nominal values, so comparisons of
+    quantities do that explicitly instead of delegating to them.
+    """
+    return getattr(magnitude, "nominal_value", magnitude)
+
+
 def ireduce_dimensions[X, **P, R: PlainQuantity | NotImplementedType](
     f: Callable[Concatenate[X, P], R],
 ) -> Callable[Concatenate[X, P], R]:
@@ -1714,19 +1726,25 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
         if not isinstance(other, PlainQuantity):
             if self.dimensionless:
                 return op(
-                    self._convert_magnitude_not_inplace(self.UnitsContainer()), other
+                    _nominal_value_or_self(
+                        self._convert_magnitude_not_inplace(self.UnitsContainer())
+                    ),
+                    other,
                 )
             elif zero_or_nan(other, True):
                 # Handle the special case in which we compare to zero or NaN
                 # (or an array of zeros or NaNs)
                 if self._is_multiplicative:
                     # compare magnitude
-                    return op(self._magnitude, other)
+                    return op(_nominal_value_or_self(self._magnitude), other)
                 else:
                     # compare the magnitude after converting the
                     # non-multiplicative quantity to plain units
                     if self._REGISTRY.autoconvert_offset_to_baseunit:
-                        return op(self.to_base_units()._magnitude, other)
+                        return op(
+                            _nominal_value_or_self(self.to_base_units()._magnitude),
+                            other,
+                        )
                     else:
                         raise OffsetUnitCalculusError(self._units)
             else:
@@ -1740,12 +1758,18 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
             )
 
         if self._units == other._units:
-            return op(self._magnitude, other._magnitude)
+            return op(
+                _nominal_value_or_self(self._magnitude),
+                _nominal_value_or_self(other._magnitude),
+            )
         if self.dimensionality != other.dimensionality:
             raise DimensionalityError(
                 self._units, other._units, self.dimensionality, other.dimensionality
             )
-        return op(self.to_root_units().magnitude, other.to_root_units().magnitude)
+        return op(
+            _nominal_value_or_self(self.to_root_units().magnitude),
+            _nominal_value_or_self(other.to_root_units().magnitude),
+        )
 
     __lt__ = lambda self, other: self.compare(other, op=operator.lt)
     __le__ = lambda self, other: self.compare(other, op=operator.le)
