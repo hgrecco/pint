@@ -787,7 +787,11 @@ def _all(a, *args, **kwargs):
 def _qr(a, mode="reduced"):
     # In the result, Q is dimensionless, and R has the same units as a
     a = _base_unit_if_needed(a)
-    q, r = np.linalg.qr(a._magnitude, mode=mode)
+    result = np.linalg.qr(a._magnitude, mode=mode)
+    if mode == "r":
+        return a._REGISTRY.Quantity(result, a.units)
+
+    q, r = result
     return np.linalg._linalg.QRResult(
         q * a.units._REGISTRY.dimensionless,
         r * a.units,
