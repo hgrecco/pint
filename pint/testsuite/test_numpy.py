@@ -9,8 +9,10 @@ import pytest
 
 from pint import DimensionalityError, OffsetUnitCalculusError, UnitStrippedWarning
 from pint.compat import np
+from pint.facets.plain.definitions import ScaleConverter, UnitDefinition
 from pint.testsuite import helpers
 from pint.testsuite.test_umath import TestUFuncs
+from pint.util import UnitsContainer
 
 
 @helpers.requires_numpy
@@ -1945,6 +1947,24 @@ class TestNumpyUnclassified(TestNumpyMethods):
         )
         with pytest.raises(OffsetUnitCalculusError):
             np.linalg.det(A)
+
+
+@helpers.requires_numpy
+@pytest.mark.parametrize("size", [2, 3])
+def test_linalg_qr_r(registry_empty, size):
+    registry_empty.define(
+        UnitDefinition(
+            "meter", None, (), ScaleConverter(1), UnitsContainer({"[length]": 1})
+        )
+    )
+    unit = registry_empty.Unit(UnitsContainer({"meter": 1}))
+    matrix = np.eye(size) + np.ones((size, size))
+
+    result = np.linalg.qr(registry_empty.Quantity(matrix, unit), mode="r")
+
+    assert isinstance(result, registry_empty.Quantity)
+    assert result.units == unit
+    np.testing.assert_allclose(result.magnitude, np.linalg.qr(matrix, mode="r"))
 
 
 @pytest.mark.skip
