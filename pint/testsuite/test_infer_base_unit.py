@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from decimal import Decimal
 from fractions import Fraction
 
@@ -152,3 +153,23 @@ def test_volts(sess_registry):
     b = infer_base_unit(r)
     assert b == sess_registry.Quantity(1, "V").units
     helpers.assert_quantity_almost_equal(r, sess_registry.Quantity(1, "uV"))
+
+
+@pytest.mark.parametrize("magnitude", [0, 0.0, math.nan, math.inf, -math.inf])
+def test_to_compact_unit_without_prefix(sess_registry, magnitude):
+    # No prefix can be chosen for these magnitudes, but the requested unit
+    # must still be used.
+    q = sess_registry.Quantity(magnitude, "kg m/s^2")
+    assert q.to_compact("N").units == "newton"
+
+
+def test_to_compact_unit_from_offset_unit(sess_registry):
+    q = sess_registry.Quantity(1000, "degree_Celsius")
+    compact = q.to_compact("kelvin")
+    helpers.assert_quantity_almost_equal(
+        compact, sess_registry.Quantity(1.27315, "kilokelvin")
+    )
+    assert q.to_compact("degree_Fahrenheit").units == "degree_Fahrenheit"
+    # absolute zero is 0 K, no prefix to pick
+    zero = sess_registry.Quantity(-273.15, "degree_Celsius").to_compact("kelvin")
+    assert zero.units == "kelvin"

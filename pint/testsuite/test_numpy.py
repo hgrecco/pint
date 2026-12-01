@@ -2074,3 +2074,10 @@ class TestToCompact:
     )
     def test_to_compact_no_finite_power(self, values):
         assert (values * self.ureg.m).to_compact().units == "meter"
+
+    @pytest.mark.parametrize(
+        "values", [[0.0, 0.0], [float("nan"), float("nan")], [float("inf")] * 2]
+    )
+    def test_to_compact_unit_without_prefix(self, values):
+        q = self.Q_(np.array(values), "kg m/s^2")
+        assert q.to_compact("N").units == "newton"
