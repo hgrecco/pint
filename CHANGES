@@ -12,6 +12,7 @@ Pint Changelog
 
 ### Other changes
 
+- Raise `DefinitionSyntaxError` instead of leaking `tokenize.TokenError` or `SyntaxError` out of `parse_expression`/`Quantity` on unterminated input (an unclosed quote, parenthesis or bracket, or a trailing backslash) or a null byte, consistent with other malformed expressions (#374)
 - Speed up `to_units_container` by using `isinstance` instead of `mro()` (#2565)
 - Add `array-api-compat` as an optional dependency (#2554)
 - Fix `Quantity(0, "degC") == Quantity(0, "degF")` and similar comparisons of zero in different offset units returning `True` (#2555)
