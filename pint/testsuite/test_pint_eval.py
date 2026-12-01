@@ -207,3 +207,31 @@ def test_build_eval_tree_deeply_nested_raises_definition_syntax_error(
     evil = "kg " + f"{op} kg " * 1000
     with pytest.raises(DefinitionSyntaxError):
         build_eval_tree(tokenizer(evil))
+
+
+@pytest.mark.parametrize("tokenizer", TOKENIZERS)
+@pytest.mark.parametrize("input_text", ["(", "[", "1 (", "(1 + 2", "'", '"', "\\"])
+def test_build_eval_tree_unterminated_input_raises_definition_syntax_error(
+    tokenizer, input_text: str
+):
+    # Regression test for #374: unterminated input -- an unclosed parenthesis
+    # or bracket, an unterminated quote, or a trailing backslash -- makes
+    # Python's tokenizer raise ``tokenize.TokenError`` when build_eval_tree
+    # materializes the token stream. It must surface as a pint
+    # DefinitionSyntaxError, consistent with how the parser already reports an
+    # unopened ``)``, a missing operand, or a too-deeply-nested expression.
+    from pint.errors import DefinitionSyntaxError
+
+    with pytest.raises(DefinitionSyntaxError):
+        build_eval_tree(tokenizer(input_text))
+
+
+@pytest.mark.parametrize("tokenizer", TOKENIZERS)
+def test_build_eval_tree_null_byte_raises_definition_syntax_error(tokenizer):
+    # A source string containing a null byte makes CPython's tokenizer raise a
+    # bare ``SyntaxError`` ("source code cannot contain null bytes"); surface it
+    # as a pint DefinitionSyntaxError rather than leaking the interpreter error.
+    from pint.errors import DefinitionSyntaxError
+
+    with pytest.raises(DefinitionSyntaxError):
+        build_eval_tree(tokenizer("kg\x00"))

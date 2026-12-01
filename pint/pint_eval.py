@@ -606,8 +606,25 @@ def build_eval_tree(
         op_priority = _OP_PRIORITY
 
     if not isinstance(tokens, list):
-        # ensure tokens is list so we can access by index
-        tokens = list(tokens)
+        # ensure tokens is list so we can access by index. Materializing the
+        # token generator runs Python's ``tokenize`` over the expression, which
+        # raises ``tokenize.TokenError`` for unterminated input (an unclosed
+        # quote, parenthesis or bracket, or a trailing backslash) and
+        # ``SyntaxError`` for a source string containing a null byte. Surface
+        # both as pint's own ``DefinitionSyntaxError`` so callers that already
+        # guard against malformed expressions do not have to also catch
+        # interpreter-internal exceptions. See gh-374 and gh-2392.
+        try:
+            tokens = list(tokens)
+        except tokenize.TokenError as exc:
+            msg = exc.args[0] if exc.args else exc
+            raise DefinitionSyntaxError(
+                f"unexpected end of expression: {msg}"
+            ) from exc
+        except SyntaxError as exc:
+            raise DefinitionSyntaxError(
+                f"invalid characters in expression: {exc}"
+            ) from exc
 
     result, _ = _build_eval_tree(tokens, op_priority, 0, 0)
 
