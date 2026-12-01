@@ -187,6 +187,11 @@ Convert to specific units by passing a unit string, unit object, or another quan
    >>> distance
    Quantity(1.0, "kilometer")
 
+If the magnitude is a NumPy view, such as a row sliced from a quantity array,
+changing its units with ``ito`` raises ``ValueError``. Rescaling the shared
+array would change the parent quantity's values in its original units.
+Use ``row.to("mm")`` to get a separate quantity in the new units.
+
 
 to_base_units / ito_base_units
 -------------------------------

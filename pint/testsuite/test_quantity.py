@@ -2067,6 +2067,27 @@ class TestDimensionReduction:
         mass = self._icalc_mass(ureg)
         assert mass.units == ureg.g / ureg.L * ureg.milliliter
 
+    @helpers.requires_numpy
+    def test_auto_reduce_inplace_view(self):
+        ureg = UnitRegistry(auto_reduce_dimensions=True)
+        parent = ureg.Quantity([4.0, 8.0], "")
+        row = parent[:1]
+        row *= ureg.Quantity(50, "percent")
+        assert row.units == parent.units
+        np.testing.assert_array_equal(row.magnitude, [2])
+        np.testing.assert_array_equal(parent.magnitude, [2, 8])
+        assert np.shares_memory(row.magnitude, parent.magnitude)
+
+    @helpers.requires_numpy
+    def test_auto_reduce_masked_array(self):
+        ureg = UnitRegistry(auto_reduce_dimensions=True)
+        data = np.ma.array([1.0, 2.0, 3.0], mask=[False, True, False])
+        result = ureg.Quantity(data, "m") / ureg.Quantity(1, "cm")
+        assert result.units == ureg.dimensionless
+        np.testing.assert_array_equal(result.magnitude.mask, data.mask)
+        np.testing.assert_array_equal(result.magnitude.compressed(), [100, 300])
+        np.testing.assert_array_equal(data.data, [1, 2, 3])
+
     def test_reduction_to_dimensionless(self):
         ureg = UnitRegistry(auto_reduce_dimensions=True)
         x = (10 * ureg.feet) / (3 * ureg.inches)
