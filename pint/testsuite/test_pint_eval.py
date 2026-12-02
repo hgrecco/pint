@@ -207,3 +207,31 @@ def test_build_eval_tree_deeply_nested_raises_definition_syntax_error(
     evil = "kg " + f"{op} kg " * 1000
     with pytest.raises(DefinitionSyntaxError):
         build_eval_tree(tokenizer(evil))
+
+
+@pytest.mark.parametrize("tokenizer", TOKENIZERS)
+@pytest.mark.parametrize(
+    "input_text", ["()", "3*()", "2*)", "(*)", "(**(1+2))*)3", "kg / ()"]
+)
+def test_build_eval_tree_empty_group_raises_definition_syntax_error(
+    tokenizer, input_text: str
+):
+    # Regression test for #2601: a ")" reached before any operand (an empty
+    # group, or an operator right before ")") must raise a pint
+    # DefinitionSyntaxError, not a bare AssertionError.
+    from pint.errors import DefinitionSyntaxError
+
+    with pytest.raises(DefinitionSyntaxError):
+        build_eval_tree(tokenizer(input_text))
+
+
+@pytest.mark.parametrize("input_text", ["()", "3*()", "2*)"])
+def test_parse_expression_empty_group_raises_definition_syntax_error(
+    input_text: str,
+):
+    from pint import UnitRegistry
+    from pint.errors import DefinitionSyntaxError
+
+    ureg = UnitRegistry()
+    with pytest.raises(DefinitionSyntaxError):
+        ureg.parse_expression(input_text)
