@@ -1241,13 +1241,18 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
     def __matmul__(self: PlainQuantity, other) -> PlainQuantity:
         return self._mul_div(other, operator.matmul, operator.mul)
 
-    if TYPE_CHECKING:
-        __rmatmul__ = __matmul__
-    else:
-        # this way a subclass can override just `__matmul__`
-        # and `__rmatmul__` will have the same behavior
-        def __rmatmul__(self, other):
-            return self.__matmul__(other)
+    @overload
+    def __rmatmul__[T: Magnitude, U: Magnitude](
+        self: PlainQuantity[opt.CanRMatmul[T, U]], other: PlainQuantity[T] | T
+    ) -> PlainQuantity[U]: ...
+    @overload
+    def __rmatmul__[U: Magnitude](
+        self,
+        other: PlainQuantity[opt.CanMatmul[MagnitudeT_co, U]]
+        | opt.CanMatmul[MagnitudeT_co, U],
+    ) -> PlainQuantity[U]: ...
+    def __rmatmul__(self: PlainQuantity, other) -> PlainQuantity:
+        return self._mul_div(other, lambda right, left: left @ right, operator.mul)
 
     def _truedivide_cast_int(self, a, b):
         """Like `operator.truediv`, but `int/int -> non_int_type` instead of `float`"""

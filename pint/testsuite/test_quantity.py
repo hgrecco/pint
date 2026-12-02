@@ -2039,6 +2039,22 @@ class TestOffsetUnitMath(QuantityTestCase):
         helpers.assert_quantity_equal(B @ b, [[0], [-1]] * self.ureg.m)
 
 
+@helpers.requires_numpy()
+@pytest.mark.parametrize(
+    ("matrix", "expected"),
+    [
+        ([[1, 2], [3, 4]], [17, 39]),
+        (((1, 2), (3, 4), (5, 6)), [17, 39, 61]),
+    ],
+    ids=["square-list", "rectangular-tuple"],
+)
+def test_reflected_matmul_with_sequence(sess_registry, matrix, expected):
+    vector = sess_registry.Quantity([5, 6], "meter")
+    helpers.assert_quantity_equal(
+        matrix @ vector, sess_registry.Quantity(expected, "meter")
+    )
+
+
 class TestDimensionReduction:
     def _calc_mass(self, ureg):
         density = 3 * ureg.g / ureg.L
