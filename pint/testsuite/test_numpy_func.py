@@ -240,6 +240,11 @@ class TestNumPyFuncUtils(TestNumpyMethods):
                 np.trapezoid(t, x=z), self.Q_(1108.6, "kelvin meter")
             )
 
+    def test_trapezoid_with_unitless_samples(self):
+        x = self.Q_([0, 2, 6], "second")
+        y = np.array([0, 3, 1])
+        helpers.assert_quantity_equal(np.trapezoid(y, x=x), self.Q_(11, "second"))
+
     def test_trapezoid_no_autoconvert(self):
         t = self.Q_(np.array([0.0, 4.0, 8.0]), "degC")
         z = self.Q_(np.array([0.0, 2.0, 4.0]), "m")
