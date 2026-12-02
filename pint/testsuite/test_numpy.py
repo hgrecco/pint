@@ -681,6 +681,43 @@ class TestNumpyMathematicalFunctions(TestNumpyMethods):
         with pytest.raises(DimensionalityError):
             op.add(b, a)
 
+    @pytest.mark.parametrize(
+        ("other_units", "other_values"),
+        [("degC", [3.0, 5.0]), ("degF", [37.4, 41.0])],
+    )
+    def test_subtract_absolute_temperatures(self, other_units, other_values):
+        a = self.Q_(np.array([10.0, 20.0]), "degC")
+        b = self.Q_(np.array(other_values), other_units)
+        difference = np.subtract(a, b)
+        assert difference.units == self.ureg.delta_degC
+        helpers.assert_quantity_almost_equal(
+            difference.to("kelvin"), self.Q_(np.array([7.0, 15.0]), "kelvin")
+        )
+
+    def test_add_absolute_temperatures_is_ambiguous(self):
+        a = self.Q_(np.array([10.0, 20.0]), "degC")
+        b = self.Q_(np.array([3.0, 5.0]), "degC")
+        with pytest.raises(OffsetUnitCalculusError):
+            np.add(a, b)
+
+    @pytest.mark.parametrize("reverse", [False, True])
+    def test_add_absolute_and_delta_temperatures(self, reverse):
+        absolute = self.Q_(np.array([10.0, 20.0]), "degC")
+        delta = self.Q_(np.array([1.0, 2.0]), "delta_degC")
+        operands = (delta, absolute) if reverse else (absolute, delta)
+        helpers.assert_quantity_equal(
+            np.add(*operands), self.Q_(np.array([11.0, 22.0]), "degC")
+        )
+
+    def test_subtract_absolute_temperatures_into_masked_output(self):
+        a = self.Q_(np.array([10.0, 20.0]), "degC")
+        b = self.Q_(np.array([3.0, 5.0]), "degC")
+        out = np.full(2, -1, dtype=np.float32)
+        difference = np.subtract(a, b, dtype=np.float32, where=[True, False], out=out)
+        assert difference.units == self.ureg.delta_degC
+        assert difference.magnitude.dtype == np.float32
+        np.testing.assert_array_equal(out, [7.0, -1.0])
+
     def test_power(self):
         arr = np.array(range(3), dtype=float)
         q = self.Q_(arr, "meter")

@@ -69,8 +69,10 @@ class ContextQuantity[MagnitudeT: Magnitude](PlainQuantity[MagnitudeT]):
         except DimensionalityError:
             return other
 
-    def _add_sub(self, other, op):
-        return super()._add_sub(self._to_own_dimensionality(other), op)
+    def _add_sub(self, other, op, *, magnitude_op=None):
+        return super()._add_sub(
+            self._to_own_dimensionality(other), op, magnitude_op=magnitude_op
+        )
 
     def _iadd_sub(self, other, op):
         return super()._iadd_sub(self._to_own_dimensionality(other), op)
