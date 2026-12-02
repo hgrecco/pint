@@ -773,7 +773,7 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
         return self
 
     @check_implemented
-    def _add_sub(self, other, op):
+    def _add_sub(self, other, op, *, magnitude_op=None):
         """Perform addition or subtraction operation and return the result.
 
         Parameters
@@ -782,8 +782,12 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
             object to be added to / subtracted from self
         op : function
             operator function (e.g. operator.add, operator.isub)
+        magnitude_op : function, optional
+            operation on the magnitudes after unit conversion. Defaults to op.
         """
         other = self._coerce_operand(other)
+        if magnitude_op is None:
+            magnitude_op = op
 
         if not self._check(other):
             # NOTE: other is not a PlainQuantity (because if the registry does not match, _check() raises)
@@ -799,11 +803,11 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
                 # If the other value is 0 or NaN (but not a PlainQuantity) do the operation without checking units.
                 # We do the calculation anyway instead of just returning the same value
                 #   to enforce any shape checking and type casting due to the operation.
-                magnitude = op(self._magnitude, other_magnitude)
+                magnitude = magnitude_op(self._magnitude, other_magnitude)
             elif self.dimensionless:
                 # Ensure the magnitude matches the dimensionless value before doing the calculation (#54)
                 self = self.to(self.UnitsContainer())
-                magnitude = op(self._magnitude, other_magnitude)
+                magnitude = magnitude_op(self._magnitude, other_magnitude)
             else:
                 raise DimensionalityError(self._units, "dimensionless")
             return self.__class__(magnitude, self._units)
@@ -852,17 +856,19 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
         # Presence of non-multiplicative units gives rise to several cases.
         if is_self_multiplicative and is_other_multiplicative:
             if self._units == other._units:
-                magnitude = op(self._magnitude, other._magnitude)
+                magnitude = magnitude_op(self._magnitude, other._magnitude)
                 units = self._units
             # If only self has a delta unit, other determines unit of result.
             elif self._get_delta_units() and not other._get_delta_units():
-                magnitude = op(
+                magnitude = magnitude_op(
                     self._convert_magnitude_not_inplace(other._units), other._magnitude
                 )
                 units = other._units
             else:
                 units = self._units
-                magnitude = op(self._magnitude, other.to(self._units).magnitude)
+                magnitude = magnitude_op(
+                    self._magnitude, other.to(self._units).magnitude
+                )
 
         elif (
             op == operator.sub
@@ -871,9 +877,11 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
             and not other._has_compatible_delta(self_non_mul_unit)
         ):
             if self._units == other._units:
-                magnitude = op(self._magnitude, other._magnitude)
+                magnitude = magnitude_op(self._magnitude, other._magnitude)
             else:
-                magnitude = op(self._magnitude, other.to(self._units)._magnitude)
+                magnitude = magnitude_op(
+                    self._magnitude, other.to(self._units)._magnitude
+                )
             units = self._units.rename(self_non_mul_unit, "delta_" + self_non_mul_unit)
 
         elif (
@@ -883,7 +891,7 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
             and not self._has_compatible_delta(other_non_mul_unit)
         ):
             # we convert to self directly since it is multiplicative
-            magnitude = op(self._magnitude, other.to(self._units)._magnitude)
+            magnitude = magnitude_op(self._magnitude, other.to(self._units)._magnitude)
             units = self._units
 
         elif (
@@ -895,7 +903,7 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
             # Replace offset unit in self by the corresponding delta unit.
             # This is done to prevent a shift by offset in the to()-call.
             tu = self._units.rename(self_non_mul_unit, "delta_" + self_non_mul_unit)
-            magnitude = op(self._magnitude, other.to(tu).magnitude)
+            magnitude = magnitude_op(self._magnitude, other.to(tu).magnitude)
             units = self._units
         elif (
             len(other_non_mul_units) == 1
@@ -906,7 +914,9 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
             # Replace offset unit in other by the corresponding delta unit.
             # This is done to prevent a shift by offset in the to()-call.
             tu = other._units.rename(other_non_mul_unit, "delta_" + other_non_mul_unit)
-            magnitude = op(self._convert_magnitude_not_inplace(tu), other._magnitude)
+            magnitude = magnitude_op(
+                self._convert_magnitude_not_inplace(tu), other._magnitude
+            )
             units = other._units
         else:
             raise OffsetUnitCalculusError(self._units, other._units)

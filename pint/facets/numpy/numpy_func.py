@@ -8,6 +8,7 @@ pint.facets.numpy.numpy_func
 
 from __future__ import annotations
 
+import operator
 import warnings
 from inspect import signature
 from itertools import chain
@@ -575,16 +576,31 @@ def _power(x1, x2):
     return x2.__rpow__(x1)
 
 
+def _add_subtract(ufunc, op, x1, x2, *args, **kwargs):
+    if (
+        _is_quantity(x1)
+        and _is_quantity(x2)
+        and (not x1._is_multiplicative or not x2._is_multiplicative)
+        and not (x1._is_logarithmic or x2._is_logarithmic)
+    ):
+        # Apply NumPy's dtype, masking and output rules after normalizing units.
+        def magnitude_op(a, b):
+            return ufunc(a, b, *args, **kwargs)
+
+        return x1._add_sub(x2, op, magnitude_op=magnitude_op)
+
+    (x1, x2), output_wrap = unwrap_and_wrap_consistent_units(x1, x2)
+    return output_wrap(ufunc(x1, x2, *args, **kwargs))
+
+
 @implements("add", "ufunc")
 def _add(x1, x2, *args, **kwargs):
-    (x1, x2), output_wrap = unwrap_and_wrap_consistent_units(x1, x2)
-    return output_wrap(np.add(x1, x2, *args, **kwargs))
+    return _add_subtract(np.add, operator.add, x1, x2, *args, **kwargs)
 
 
 @implements("subtract", "ufunc")
 def _subtract(x1, x2, *args, **kwargs):
-    (x1, x2), output_wrap = unwrap_and_wrap_consistent_units(x1, x2)
-    return output_wrap(np.subtract(x1, x2, *args, **kwargs))
+    return _add_subtract(np.subtract, operator.sub, x1, x2, *args, **kwargs)
 
 
 # Define custom function implementations
