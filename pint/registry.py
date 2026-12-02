@@ -282,7 +282,16 @@ class Quantity(
             | opt.CanRMatmul[MagnitudeT_co, U],
         ) -> Quantity[U]: ...
 
-        __rmatmul__ = __matmul__
+        @overload
+        def __rmatmul__[T: Magnitude, U: Magnitude](
+            self: Quantity[opt.CanRMatmul[T, U]], other: Quantity[T] | T
+        ) -> Quantity[U]: ...
+        @overload
+        def __rmatmul__[U: Magnitude](
+            self,
+            other: Quantity[opt.CanMatmul[MagnitudeT_co, U]]
+            | opt.CanMatmul[MagnitudeT_co, U],
+        ) -> Quantity[U]: ...
 
         @override
         def __itruediv__[T: Magnitude, U: Magnitude](
