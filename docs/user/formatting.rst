@@ -102,6 +102,16 @@ that only the  type honors the locale. Using any other numeric format (e.g. `g`,
 will result  in a non-localized representation of the number.
 
 
+Use an explicit ``e`` magnitude format to pretty-print scientific notation for each
+element of a real-valued NumPy array.
+
+.. doctest::
+
+   >>> distances = ureg.Quantity([1234, 4567], "m")
+   >>> f"{distances:.2e~P}"
+   '[1.23×10³ 4.57×10³] m'
+
+
 Ordering units
 --------------
 

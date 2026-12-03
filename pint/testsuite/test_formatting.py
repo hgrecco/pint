@@ -145,6 +145,20 @@ def test_format_temperature_siunitx_compound(func_registry):
 
 @helpers.requires_numpy
 @pytest.mark.parametrize(
+    "values, spec, expected",
+    [
+        ([1234, 4567], ".2e~P", "[1.23×10³ 4.57×10³] m"),
+        ([[1.2e3, -4.5e-7]], ".1e~P", "[[1.2×10³ -4.5×10⁻⁷]] m"),
+        ([1, 10], "~P", "[ 1 10] m"),
+    ],
+)
+def test_format_pretty_array(func_registry, values, spec, expected):
+    quantity = func_registry.Quantity(np.array(values), "m")
+    assert format(quantity, spec) == expected
+
+
+@helpers.requires_numpy
+@pytest.mark.parametrize(
     "spec, shape, expected",
     [
         ("~T", (2,), 'mat(0, 1) "m"'),

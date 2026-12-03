@@ -310,14 +310,8 @@ class PrettyFormatter(BaseFormatter):
     def format_magnitude(
         self, magnitude: Magnitude, mspec: str = "", **babel_kwds: Unpack[BabelKwds]
     ) -> str:
-        with override_locale(mspec, babel_kwds.get("locale", None)) as format_number:
-            if isinstance(magnitude, ndarray) and magnitude.ndim > 0:
-                # Use custom ndarray text formatting--need to handle scalars differently
-                # since they don't respond to printoptions
-                with np.printoptions(formatter={"float_kind": format_number}):
-                    mstr = format(magnitude).replace("\n", "")
-            else:
-                mstr = format_number(magnitude)
+        def format_pretty(value: Magnitude) -> str:
+            mstr = format_number(value)
 
             m = _EXP_PATTERN.match(mstr)
 
@@ -326,6 +320,19 @@ class PrettyFormatter(BaseFormatter):
                 mstr = _EXP_PATTERN.sub(r"\1×10" + pretty_fmt_exponent(exp), mstr)
 
             return mstr
+
+        with override_locale(mspec, babel_kwds.get("locale", None)) as format_number:
+            if isinstance(magnitude, ndarray) and magnitude.ndim > 0:
+                if mspec.endswith("e"):
+                    formatters = {
+                        "float_kind": format_pretty,
+                        "int_kind": format_pretty,
+                    }
+                else:
+                    formatters = {"float_kind": format_number}
+                with np.printoptions(formatter=formatters):
+                    return format(magnitude).replace("\n", "")
+            return format_pretty(magnitude)
 
     def format_unit(
         self,
