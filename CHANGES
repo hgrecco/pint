@@ -1,10 +1,20 @@
 Pint Changelog
 ==============
 
-0.26.3 (unreleased)
+0.27.0 (unreleased)
 -------------------
 
 - Preserve units and uncertainty when arithmetic on a scalar Measurement produces a NumPy array (#2557)
+### Version changes
+
+- Drop support for Python 3.12, following SPEC 0 (#2571)
+- Bump minimum numpy version to 2.2.0, following SPEC 0 (#2571)
+- Remove the `typing_extensions` dependency (#2571)
+
+### Other changes
+
+- Speed up `to_units_container` by using `isinstance` instead of `mro()` (#2565)
+- Add `array-api-compat` as an optional dependency (#2554)
 - Fix `Quantity(0, "degC") == Quantity(0, "degF")` and similar comparisons of zero in different offset units returning `True` (#2555)
 - Deprecate `pint.util.matrix_to_string`, which is unused (#2547)
 - Fix parsing `.` as multiplication between units, e.g. `J/(kg.K)` (#2543)
