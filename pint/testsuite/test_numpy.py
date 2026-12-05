@@ -1592,6 +1592,14 @@ class TestNumpyUnclassified(TestNumpyMethods):
         with pytest.raises(ValueError):
             np.isin(self.q.m, self.q)
 
+    @pytest.mark.parametrize("units", ["s", None])
+    def test_isin_invert_incompatible_units(self, units):
+        test_elements = self.Q_([2], units) if units else [2]
+        self.assertNDArrayEqual(
+            np.isin(self.q, test_elements, invert=True),
+            np.array([[True, True], [True, True]]),
+        )
+
     def test_percentile(self):
         helpers.assert_quantity_equal(np.percentile(self.q, 25), self.Q_(1.75, "m"))
         helpers.assert_quantity_equal(
