@@ -57,8 +57,24 @@ further.
 
 If your application needs a single, global registry with custom definitions, you must
 make sure that it is registered using :func:`pint.set_application_registry` before
-unpickling anything. You may use :func:`pint.get_application_registry` to get the
-current instance of the application registry.
+unpickling anything.
+
+:func:`pint.get_application_registry` returns a shared wrapper, not the underlying
+unit registry. Calling :func:`pint.set_application_registry` changes the registry
+behind the wrapper, so a reference obtained earlier sees the new registry. Call
+``get()`` on the wrapper to get the underlying registry itself.
+
+.. doctest::
+
+   >>> app_registry = pint.get_application_registry()
+   >>> previous_registry = app_registry.get()
+   >>> custom_registry = pint.UnitRegistry()
+   >>> pint.set_application_registry(custom_registry)
+   >>> app_registry is pint.get_application_registry()
+   True
+   >>> app_registry.get() is custom_registry
+   True
+   >>> pint.set_application_registry(previous_registry)
 
 Finally, if you need multiple custom registries, it's impossible to correctly unpickle
 :class:`pint.Quantity` or :class:`pint.Unit` objects.The best way is to create a tuple
