@@ -328,6 +328,12 @@ def implement_func(func_type, func_str, input_units=None, output_unit=None):
             # dividend, otherwise e.g. np.mod(7 m, 200 cm) computes 7 % 200.
             args = (args[0], args[1].to(args[0].units), *args[2:])
 
+        if output_unit in ("square", "sqrt", "cbrt", "reciprocal") and _is_quantity(
+            args[0]
+        ):
+            # Same offset unit rules as x**2, x**0.5, x**(1/3) and 1/x
+            args = (_root_unit_if_needed(args[0]), *args[1:])
+
         first_input_units = _get_first_input_units(args, kwargs)
         if input_units is None and kwargs.get("initial") is not None:
             # Convert `initial` like amax/amin do: a bare non-zero number raises.
@@ -886,6 +892,10 @@ def implement_prod_func(name):
             )
             units = a.units**exponent
 
+        if not a._is_multiplicative and units not in (a.units, a.units**0):
+            # Multiplying several values with offset units: same rules as x * y
+            return _prod(_root_unit_if_needed(a), *args, **kwargs)
+
         result = func(a._magnitude, *args, **kwargs)
 
         return registry.Quantity(result, units)
@@ -904,6 +914,15 @@ def _base_unit_if_needed(a):
             return a.to_base_units()
         else:
             raise OffsetUnitCalculusError(a.units)
+
+
+def _root_unit_if_needed(a):
+    # Like Quantity.__pow__ and Quantity._mul_div for non-multiplicative units
+    if a._is_multiplicative:
+        return a
+    if a._REGISTRY.autoconvert_offset_to_baseunit:
+        return a.to_root_units()
+    raise OffsetUnitCalculusError(a.units)
 
 
 @implements("trapezoid", "function")
