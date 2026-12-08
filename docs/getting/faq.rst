@@ -117,9 +117,9 @@ You mention other similar Python libraries. Can you point me to those?
 
 `Python-quantities <https://github.com/python-quantities/python-quantities>`_
 
-`Unum <https://bitbucket.org/kiv/unum>`_
+`Unum <https://unum.readthedocs.io/>`_
 
-`Units <https://bitbucket.org/adonohue/units/>`_
+`Units <https://pypi.org/project/units/>`_
 
 `udunitspy <https://github.com/blazetopher/udunitspy>`_
 
