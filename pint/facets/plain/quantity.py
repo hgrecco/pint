@@ -488,7 +488,10 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
             # .to() rejects numbers and strings with a magnitude, so handle
             # them as in the non-context branch below.
             if isinstance(other, str):
-                other = self._REGISTRY.parse_expression(other)
+                try:
+                    other = self._REGISTRY.parse_units(other)
+                except ValueError:  # has a magnitude, e.g. "35000 ft"
+                    other = self._REGISTRY.parse_expression(other)
             elif not isinstance(
                 other, (PlainQuantity, PlainUnit, UnitsContainer, dict)
             ):

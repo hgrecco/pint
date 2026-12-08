@@ -927,9 +927,13 @@ class TestQuantity(QuantityTestCase):
         assert self.U_("nm").is_compatible_with("3 Hz", "sp")
         assert ureg.is_compatible_with(10.0, ureg.deg, "sp")
         assert not ureg.is_compatible_with(10.0, ureg.meter, "sp")
+        # Unit strings with offset units must still parse as units.
+        assert self.Q_(1, "J/(kg*K)").is_compatible_with("J/(kg*degC)", "sp")
+        assert self.U_("K/m").is_compatible_with("degC/m", "sp")
         with ureg.context("sp"):
             assert self.Q_(1, "").is_compatible_with(12)
             assert self.Q_(1, "nm").is_compatible_with("600 THz")
+            assert self.Q_(1, "K/m").is_compatible_with("degC/m")
 
     @pytest.mark.parametrize(["inf_str"], [("inf",), ("-infinity",), ("INFINITY",)])
     @pytest.mark.parametrize(["has_unit"], [(True,), (False,)])
