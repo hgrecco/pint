@@ -485,6 +485,14 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
         from .unit import PlainUnit
 
         if contexts or self._REGISTRY._active_ctx:
+            # .to() rejects numbers and strings with a magnitude, so handle
+            # them as in the non-context branch below.
+            if isinstance(other, str):
+                other = self._REGISTRY.parse_expression(other)
+            elif not isinstance(
+                other, (PlainQuantity, PlainUnit, UnitsContainer, dict)
+            ):
+                other = self._REGISTRY.dimensionless
             try:
                 self.to(other, *contexts, **ctx_kwargs)
                 return True
