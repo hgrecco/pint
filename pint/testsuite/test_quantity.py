@@ -920,6 +920,8 @@ class TestQuantity(QuantityTestCase):
         assert self.Q_(1, "").is_compatible_with(12, "sp")
         assert not self.Q_(1, "m").is_compatible_with(12, "sp")
         assert self.Q_(1, "m").is_compatible_with("35000 ft", "sp")
+        assert self.Q_(1, "m").is_compatible_with("inf m", "sp")
+        assert self.Q_(1, "").is_compatible_with("inf", "sp")
         assert self.Q_(500, "nm").is_compatible_with("600 THz", "sp")
         assert not self.Q_(1, "m").is_compatible_with("35000 kg", "sp")
         assert self.U_("").is_compatible_with(12, "sp")

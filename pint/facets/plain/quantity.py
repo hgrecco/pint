@@ -36,7 +36,12 @@ from ...compat import (
     np,
     zero_or_nan,
 )
-from ...errors import DimensionalityError, OffsetUnitCalculusError, PintTypeError
+from ...errors import (
+    DimensionalityError,
+    OffsetUnitCalculusError,
+    PintTypeError,
+    UndefinedUnitError,
+)
 from ...util import (
     PrettyIPython,
     SharedRegistryObject,
@@ -485,12 +490,13 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
         from .unit import PlainUnit
 
         if contexts or self._REGISTRY._active_ctx:
-            # .to() rejects numbers and strings with a magnitude, so handle
-            # them as in the non-context branch below.
+            # .to() cannot take numbers or strings with a magnitude;
+            # convert those first.
             if isinstance(other, str):
                 try:
                     other = self._REGISTRY.parse_units(other)
-                except ValueError:  # has a magnitude, e.g. "35000 ft"
+                except (ValueError, UndefinedUnitError):
+                    # has a magnitude, e.g. "35000 ft" or "inf m"
                     other = self._REGISTRY.parse_expression(other)
             elif not isinstance(
                 other, (PlainQuantity, PlainUnit, UnitsContainer, dict)

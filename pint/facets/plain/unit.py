@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, Literal, Self, cast, overload
 
 from ..._typing import Magnitude, UnitLike
 from ...compat import NUMERIC_TYPES
-from ...errors import DimensionalityError
+from ...errors import DimensionalityError, UndefinedUnitError
 from ...util import PrettyIPython, SharedRegistryObject, UnitsContainer
 
 if TYPE_CHECKING:
@@ -114,12 +114,13 @@ class PlainUnit(PrettyIPython, SharedRegistryObject):
         from .quantity import PlainQuantity
 
         if contexts or self._REGISTRY._active_ctx:
-            # .to() rejects numbers and strings with a magnitude, so handle
-            # them as in the non-context branch below.
+            # .to() cannot take numbers or strings with a magnitude;
+            # convert those first.
             if isinstance(other, str):
                 try:
                     other = self._REGISTRY.parse_units(other)
-                except ValueError:  # has a magnitude, e.g. "35000 ft"
+                except (ValueError, UndefinedUnitError):
+                    # has a magnitude, e.g. "35000 ft" or "inf m"
                     other = self._REGISTRY.parse_expression(other)
             elif not isinstance(
                 other, (PlainQuantity, PlainUnit, UnitsContainer, dict)
