@@ -622,6 +622,8 @@ class GenericPlainRegistry[QuantityT: PlainQuantity, UnitT: PlainUnit](
             if cache is None:
                 self._build_cache()
                 diskcache.save(self._cache, loaded_files, "build_cache")
+            else:
+                self._cache = cache
             return
 
         self._cache = RegistryCache()
