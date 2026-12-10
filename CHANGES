@@ -12,6 +12,7 @@ Pint Changelog
 
 ### Other changes
 
+- Fix parsing the short uncertainty notation `value(uncertainty)` when the value has more or fewer than one decimal, e.g. `0.200(10)` gave `0.200 +/- 0.1` instead of `0.200 +/- 0.010`, and `1234(5)` gave `1234 +/- 0.5`
 - Speed up `to_units_container` by using `isinstance` instead of `mro()` (#2565)
 - Add `array-api-compat` as an optional dependency (#2554)
 - Fix `Quantity(0, "degC") == Quantity(0, "degF")` and similar comparisons of zero in different offset units returning `True` (#2555)

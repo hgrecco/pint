@@ -310,6 +310,17 @@ class TestMeasurement(QuantityTestCase):
         assert x <= y
         assert not (x >= y)
 
+    @pytest.mark.parametrize(
+        ("value", "error", "spec"),
+        [(0.2, 0.01, ".2uS"), (1234.0, 5.0, ".1uS"), (0.0012, 0.0003, ".1uS")],
+    )
+    def test_parse_short_notation(self, value, error, spec):
+        m = self.ureg.Measurement(value, error, "m")
+        q = self.Q_(format(m, spec))
+        assert q.units == m.units
+        assert q.magnitude.nominal_value == pytest.approx(value)
+        assert q.magnitude.std_dev == pytest.approx(error)
+
     def test_tokenization(self):
         from pint import pint_eval
 
