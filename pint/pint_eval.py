@@ -155,6 +155,21 @@ def plain_tokenizer(input_string: str) -> Generator[TokenInfo, None, None]:
         yield tokinfo
 
 
+def _scale_short_std_dev(nominal_value: str, std_dev: str) -> str:
+    """Return the uncertainty of the short notation ``nominal(std_dev)``.
+
+    ``std_dev`` is given in units of the last digit of ``nominal_value``, so
+    ``0.200(10)`` is ``0.200 +/- 0.010`` and ``1234(5)`` is ``1234 +/- 5``.
+    """
+    mantissa = nominal_value.replace("_", "").lower().split("e")[0]
+    decimals = len(mantissa.partition(".")[2])
+    digits = std_dev.replace("_", "")
+    if decimals == 0:
+        return digits
+    digits = digits.rjust(decimals, "0")
+    return f"{digits[:-decimals] or '0'}.{digits[-decimals:]}"
+
+
 def uncertainty_tokenizer(input_string: str) -> Generator[TokenInfo, None, None]:
     """Tokenizer capable of parsing uncertainties as v+/-u and v±u"""
 
@@ -328,10 +343,12 @@ def uncertainty_tokenizer(input_string: str) -> Generator[TokenInfo, None, None]
                 line=line,
             )
             std_dev = next(toklist)
-            if "." not in std_dev.string:
+            if std_dev.string.replace("_", "").isdigit():
+                # The digits in parentheses are the uncertainty on the last
+                # digits of the nominal value, e.g. 0.200(10) is 0.200 +/- 0.010
                 std_dev = tokenize.TokenInfo(
                     type=std_dev.type,
-                    string="0." + std_dev.string,
+                    string=_scale_short_std_dev(nominal_value.string, std_dev.string),
                     start=std_dev.start,
                     end=std_dev.end,
                     line=line,
