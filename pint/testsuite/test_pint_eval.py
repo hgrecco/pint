@@ -207,3 +207,20 @@ def test_build_eval_tree_deeply_nested_raises_definition_syntax_error(
     evil = "kg " + f"{op} kg " * 1000
     with pytest.raises(DefinitionSyntaxError):
         build_eval_tree(tokenizer(evil))
+
+
+@pytest.mark.parametrize(
+    ("input_text", "parsed"),
+    (
+        ("(8.0 +/- 4.0)", "(8.0 +/- 4.0)"),
+        ("( 8.0 ± 4.0 )", "(8.0 +/- 4.0)"),
+        ("8.0(4)", "(8.0 +/- 0.4)"),
+        ("m * (8.0 +/- 4.0)", "(m * (8.0 +/- 4.0))"),
+        # upper case exponent without a sign, as in e3 and E+3
+        ("(8.0 +/- 4.0)E3 m", "((8.0E3 +/- 4.0E3) m)"),
+        ("8.0(4)E3 m", "((8.0E3 +/- 0.4E3) m)"),
+    ),
+)
+def test_uncertainty_exponent(input_text: str, parsed: str):
+    # no unit or exponent follows the uncertainty, or an upper case exponent
+    assert _pre(uncertainty_tokenizer, input_text) == parsed
