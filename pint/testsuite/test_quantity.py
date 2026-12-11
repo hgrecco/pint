@@ -488,6 +488,16 @@ class TestQuantity(QuantityTestCase):
         result = Q_("1 volt").to_preferred(preferred_units)
         assert result.units == ureg.volts
 
+    def test_to_preferred_without_scipy(self):
+        # Without scipy, to_preferred() raised an AttributeError about
+        # "optimize" instead of saying that scipy is required.
+        from pint.compat import missing_module
+
+        ureg = self.ureg
+        with patch("pint.facets.plain.qto.scipy", missing_module("scipy")):
+            with pytest.raises(Exception, match="requires scipy"):
+                self.Q_(1, "kWh").to_preferred([ureg.W, ureg.s])
+
     @helpers.requires_scipy
     def test_to_preferred_no_spurious_dimensionality_error(self):
         # find_simple() compared the dimensionality exponent-vectors with `**`

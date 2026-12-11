@@ -11,6 +11,7 @@ Compatibility layer.
 from __future__ import annotations
 
 import math
+import types
 from collections.abc import Callable, Iterable
 from decimal import Decimal
 from fractions import Fraction
@@ -71,6 +72,23 @@ def missing_dependency(
         )
 
     return _inner
+
+
+def missing_module(package: str, display_name: str | None = None) -> types.ModuleType:
+    """Return a placeholder module that raises when any of its attributes is used.
+
+    Unlike ``missing_dependency``, this works for code that uses the dependency
+    as a module, e.g. ``scipy.optimize.milp(...)``.
+    """
+    raise_missing = missing_dependency(package, display_name)
+
+    class _MissingModule(types.ModuleType):
+        def __getattr__(self, name: str) -> NoReturn:
+            if name.startswith("__"):
+                raise AttributeError(name)
+            raise_missing()
+
+    return _MissingModule(package)
 
 
 def fully_qualified_name(t: type) -> str:
@@ -396,7 +414,7 @@ else:
 if HAS_SCIPY:
     import scipy
 else:
-    scipy = missing_dependency("scipy")
+    scipy = missing_module("scipy")
 
 
 # Define location of pint.Quantity in NEP-13 type cast hierarchy by defining upcast
