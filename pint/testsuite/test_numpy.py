@@ -480,6 +480,46 @@ class TestNumpyMathematicalFunctions(TestNumpyMethods):
             np.nanprod(self.q_nan, axis=1), [2, 3] * self.ureg.m**2
         )
 
+    def test_prod_with_initial_arg(self):
+        # the units of a Quantity `initial` are a factor of the product
+        initial = 2 * self.ureg.s
+        helpers.assert_quantity_almost_equal(
+            np.prod(self.q, initial=100 * self.ureg.cm), 24 * self.ureg.m**5
+        )
+        helpers.assert_quantity_equal(
+            np.prod(self.q, initial=initial), 48 * self.ureg.m**4 * self.ureg.s
+        )
+        helpers.assert_quantity_equal(
+            np.prod(self.q, axis=0, initial=initial),
+            [6, 16] * self.ureg.m**2 * self.ureg.s,
+        )
+        helpers.assert_quantity_equal(
+            np.prod(self.q, where=[[True, False], [True, True]], initial=initial),
+            24 * self.ureg.m**3 * self.ureg.s,
+        )
+        helpers.assert_quantity_equal(
+            np.prod(self.q, None, None, None, False, initial),
+            48 * self.ureg.m**4 * self.ureg.s,
+        )
+        helpers.assert_quantity_equal(
+            np.prod(self.Q_([], "m"), initial=initial), 2 * self.ureg.s
+        )
+        helpers.assert_quantity_equal(np.prod(self.q, initial=2), 48 * self.ureg.m**4)
+        helpers.assert_quantity_almost_equal(
+            np.prod(self.q, initial=self.Q_(50, "percent")), 12 * self.ureg.m**4
+        )
+        with pytest.raises(OffsetUnitCalculusError):
+            np.prod(self.q, initial=self.Q_(2, "degC"))
+
+    def test_nanprod_with_initial_arg(self):
+        helpers.assert_quantity_equal(
+            np.nanprod(self.q_nan, initial=2 * self.ureg.s),
+            12 * self.ureg.m**3 * self.ureg.s,
+        )
+        helpers.assert_quantity_equal(
+            np.nanprod(self.q_nan, initial=2), 12 * self.ureg.m**3
+        )
+
     def test_sum(self):
         assert self.q.sum() == 10 * self.ureg.m
         helpers.assert_quantity_equal(self.q.sum(0), [4, 6] * self.ureg.m)

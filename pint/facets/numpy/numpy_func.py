@@ -886,6 +886,14 @@ def implement_prod_func(name):
             )
             units = a.units**exponent
 
+        initial = all_kwargs.get("initial")
+        if _is_quantity(initial):
+            # `initial` is a factor of the product, so its units multiply in
+            initial = _base_unit_if_needed(initial)
+            units = units * initial.units
+            all_kwargs["initial"] = initial._magnitude
+            args, kwargs = (), all_kwargs
+
         result = func(a._magnitude, *args, **kwargs)
 
         return registry.Quantity(result, units)
