@@ -12,6 +12,7 @@ Pint Changelog
 
 ### Other changes
 
+- Fix `Measurement` ignoring offset unit rules: `Measurement(20, 1, "degC") - Measurement(10, 1, "degC")` now returns `delta_degree_Celsius` instead of `degree_Celsius`, adding a delta unit works, and multiplying an offset unit raises `OffsetUnitCalculusError` as it does for `Quantity`
 - Speed up `to_units_container` by using `isinstance` instead of `mro()` (#2565)
 - Add `array-api-compat` as an optional dependency (#2554)
 - Fix `Quantity(0, "degC") == Quantity(0, "degF")` and similar comparisons of zero in different offset units returning `True` (#2555)
