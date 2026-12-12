@@ -13,9 +13,29 @@ import re
 
 from ..._typing import Magnitude
 from ...compat import ufloat
+from ...util import to_units_container
 from ..plain import PlainQuantity, PlainUnit
 
 MISSING = object()
+
+
+def _convert_error(error, units):
+    """Convert an uncertainty given as a Quantity to the magnitude in ``units``.
+
+    An uncertainty is a difference, so offset units (e.g. degC) on either side
+    are converted as their delta counterparts, without the offset shift.
+    """
+    registry = error._REGISTRY
+
+    def as_delta(unit_like):
+        container = to_units_container(unit_like, registry)
+        for name in container:
+            definition = registry._units[name]
+            if not (definition.is_multiplicative or definition.is_logarithmic):
+                container = container.rename(name, "delta_" + name)
+        return container
+
+    return registry.Quantity(error.magnitude, as_delta(error)).m_as(as_delta(units))
 
 
 class MeasurementQuantity[MagnitudeT: Magnitude](PlainQuantity[MagnitudeT]):
@@ -24,7 +44,7 @@ class MeasurementQuantity[MagnitudeT: Magnitude](PlainQuantity[MagnitudeT]):
         if isinstance(error, self.__class__):
             if relative:
                 raise ValueError(f"{error} is not a valid relative error.")
-            error = error.to(self._units).magnitude
+            error = _convert_error(error, self._units)
         else:
             if relative:
                 error = error * abs(self.magnitude)
@@ -67,10 +87,8 @@ class Measurement(PlainQuantity):
             # We've already extracted the units from the Quantity above
             mag = value
         else:
-            try:
-                error = error.to(units).magnitude
-            except AttributeError:
-                pass
+            if isinstance(error, PlainQuantity):
+                error = _convert_error(error, units)
             if error < 0:
                 raise ValueError("The magnitude of the error cannot be negative")
             else:
