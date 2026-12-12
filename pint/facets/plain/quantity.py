@@ -695,6 +695,13 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
             else:
                 raise DimensionalityError(self._units, "dimensionless")
 
+        # Logarithmic units (dB + dBm, etc.) follow the rules of _add_sub,
+        # which may change the units, so the result is a new object.
+        if self._is_logarithmic and other._is_logarithmic:
+            return self._add_sub(
+                other, operator.add if op == operator.iadd else operator.sub
+            )
+
         if not self.dimensionality == other.dimensionality:
             raise DimensionalityError(
                 self._units, other._units, self.dimensionality, other.dimensionality
