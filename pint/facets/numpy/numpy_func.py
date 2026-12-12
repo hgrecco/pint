@@ -995,6 +995,9 @@ for func_str in (
     "tensordot",
     "linalg.tensordot",
     "linalg.vecdot",
+    "linalg.cross",
+    "convolve",
+    "kron",
 ):
     implement_mul_func(func_str)
 
@@ -1127,6 +1130,20 @@ for func_str, unit_arguments, wrap_output in (
     ("resize", "a", True),
     ("reshape", "a", True),
     ("intersect1d", ["ar1", "ar2"], True),
+    ("union1d", ["ar1", "ar2"], True),
+    ("setdiff1d", ["ar1", "ar2"], True),
+    ("setxor1d", ["ar1", "ar2"], True),
+    ("unique_values", "x", True),
+    ("take", "a", True),
+    ("partition", "a", True),
+    ("real", ["val"], True),
+    ("imag", ["val"], True),
+    ("fft.fft", "a", True),
+    ("fft.ifft", "a", True),
+    ("fft.rfft", "a", True),
+    ("fft.irfft", "a", True),
+    ("fft.fftshift", "x", True),
+    ("fft.ifftshift", "x", True),
 ):
     implement_consistent_units_by_argument(func_str, unit_arguments, wrap_output)
 
@@ -1265,7 +1282,7 @@ def implement_single_dimensionless_argument_func(func_str):
         return a._REGISTRY.Quantity(func(a_stripped, *args, **kwargs))
 
 
-for func_str in ("cumprod", "nancumprod"):
+for func_str in ("cumprod", "nancumprod", "sinc", "i0"):
     implement_single_dimensionless_argument_func(func_str)
 
 # Handle single-argument consistent unit functions
@@ -1298,6 +1315,9 @@ for func_str in (
     "count_nonzero",
     "nonzero",
     "result_type",
+    "lexsort",
+    "argpartition",
+    "corrcoef",
 ):
     implement_func("function", func_str, input_units=None, output_unit=None)
 
@@ -1316,6 +1336,8 @@ for func_str in (
     "linalg.eigvalsh",
     "linalg.matrix_norm",
     "linalg.vector_norm",
+    "trace",
+    "cumulative_sum",
 ):
     implement_func("function", func_str, input_units=None, output_unit="sum")
 for func_str in ("ptp", "std", "nanstd"):
@@ -1384,6 +1406,115 @@ def _geomspace(start, stop, num=50, endpoint=True, dtype=None, axis=0):
     stop = _base_unit_if_needed(stop)
     (start, stop), output_wrap = unwrap_and_wrap_consistent_units(start, stop)
     return output_wrap(np.geomspace(start, stop, num, endpoint, dtype, axis))
+
+
+def implement_array_equal(func_str):
+    # If NumPy is not available, do not attempt implement that which does not exist
+    if np is None:
+        return
+
+    func = getattr(np, func_str)
+
+    @implements(func_str, "function")
+    def implementation(a1, a2, *args, **kwargs):
+        try:
+            (a1, a2), _ = unwrap_and_wrap_consistent_units(a1, a2)
+        except DimensionalityError:
+            # Like ==, quantities of different dimensions are never equal
+            return False
+        return func(a1, a2, *args, **kwargs)
+
+
+for func_str in ("array_equal", "array_equiv"):
+    implement_array_equal(func_str)
+
+
+@implements("unique", "function")
+def _unique(ar, *args, **kwargs):
+    ret = np.unique(ar._magnitude, *args, **kwargs)
+    if isinstance(ret, tuple):
+        # Only the unique values carry units, not the indices, inverse or counts
+        return (ar.units._REGISTRY.Quantity(ret[0], ar.units), *ret[1:])
+    return ar.units._REGISTRY.Quantity(ret, ar.units)
+
+
+@implements("select", "function")
+def _select(condlist, choicelist, default=0):
+    units = _get_first_input_units((choicelist, default))
+    (choicelist, default), _ = convert_to_consistent_units(
+        choicelist, default, pre_calc_units=units
+    )
+    ret = np.select(condlist, choicelist, default)
+    return units._REGISTRY.Quantity(ret, units)
+
+
+@implements("choose", "function")
+def _choose(a, choices, *args, **kwargs):
+    units = _get_first_input_units((choices,))
+    (choices,), _ = convert_to_consistent_units(choices, pre_calc_units=units)
+    if _is_quantity(a):
+        a = a.m_as("dimensionless")
+    ret = np.choose(a, choices, *args, **kwargs)
+    return units._REGISTRY.Quantity(ret, units)
+
+
+@implements("cov", "function")
+def _cov(m, y=None, *args, **kwargs):
+    units = _get_first_input_units((m, y))
+    (m, y), _ = convert_to_consistent_units(m, y, pre_calc_units=units)
+    ret = np.cov(m, y, *args, **kwargs)
+    return units._REGISTRY.Quantity(ret, get_op_output_unit("variance", units))
+
+
+def implement_inverse_func(func_str):
+    # If NumPy is not available, do not attempt implement that which does not exist
+    if np is None:
+        return
+
+    func = getattr(np.linalg, func_str.split(".")[-1])
+
+    @implements(func_str, "function")
+    def implementation(a, *args, **kwargs):
+        a = _base_unit_if_needed(a)
+        ret = func(a._magnitude, *args, **kwargs)
+        return a.units._REGISTRY.Quantity(ret, 1 / a.units)
+
+
+for func_str in ("linalg.inv", "linalg.pinv"):
+    implement_inverse_func(func_str)
+
+
+@implements("linalg.matrix_power", "function")
+def _matrix_power(a, n):
+    a = _base_unit_if_needed(a)
+    ret = np.linalg.matrix_power(a._magnitude, n)
+    return a.units._REGISTRY.Quantity(ret, a.units**n)
+
+
+@implements("bincount", "function")
+def _bincount(x, weights=None, minlength=0):
+    if _is_quantity(x):
+        x = x.m_as("dimensionless")
+    if not _is_quantity(weights):
+        return np.bincount(x, weights, minlength)
+    ret = np.bincount(x, weights._magnitude, minlength)
+    units = get_op_output_unit("sum", weights.units)
+    return weights.units._REGISTRY.Quantity(ret, units)
+
+
+@implements("angle", "function")
+def _angle(z, deg=False):
+    z = _base_unit_if_needed(z)
+    ret = np.angle(z._magnitude, deg)
+    return z.units._REGISTRY.Quantity(ret, "degree" if deg else "radian")
+
+
+@implements("divmod", "ufunc")
+def _divmod(x1, x2):
+    return (
+        HANDLED_UFUNCS["floor_divide"](x1, x2),
+        HANDLED_UFUNCS["remainder"](x1, x2),
+    )
 
 
 def numpy_wrap(func_type, func, args, kwargs, types):
