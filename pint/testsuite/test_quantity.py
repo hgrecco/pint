@@ -581,8 +581,9 @@ class TestQuantity(QuantityTestCase):
     ):
         # Several prefixed spellings of the same unit must be combined,
         # not overwrite each other.
-        result = self.Q_(input_string).to_unprefixed()
-        assert result.units == self.ureg.Unit(expected_units)
+        ureg = UnitRegistry()
+        result = ureg.Quantity(input_string).to_unprefixed()
+        assert result.units == ureg.Unit(expected_units)
         helpers.assert_quantity_almost_equal(result.magnitude, expected_magnitude)
 
     @helpers.requires_numpy
