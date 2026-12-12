@@ -491,11 +491,17 @@ def _build_eval_tree(
                     )
                 elif prev_op == "(":
                     # close parenthetical group
-                    assert result is not None
+                    if result is None:
+                        raise DefinitionSyntaxError(
+                            f"empty parentheses in tokens: {current_token}"
+                        )
                     return result, index
                 else:
                     # parenthetical group ending, but we need to close sub-operations within group
-                    assert result is not None
+                    if result is None:
+                        raise DefinitionSyntaxError(
+                            f"empty parentheses in tokens: {current_token}"
+                        )
                     return result, index - 1
             elif token_text == "(":
                 # gather parenthetical group
