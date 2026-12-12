@@ -1339,9 +1339,16 @@ class GenericPlainRegistry[QuantityT: PlainQuantity, UnitT: PlainUnit](
         # Issue #1097: it is possible, when a unit was defined while a different context
         # was active, that the unit is in self._cache.parse_unit but not in self._units.
         # If this is the case, force self._units to be repopulated.
+        # Look the names up by key: `in` is slow when self._units is a ChainMap.
         if as_delta and (input_string, case_sensitive) in cache:
             cached = cache[input_string, case_sensitive]
-            if all(name in self._units for name in cached):
+            units = self._units
+            try:
+                for name in cached:
+                    units[name]
+            except KeyError:
+                pass
+            else:
                 return cached
 
         input_string = self._apply_preprocessors(input_string)
