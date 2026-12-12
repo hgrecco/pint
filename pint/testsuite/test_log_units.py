@@ -7,6 +7,7 @@ from decimal import Decimal, localcontext
 import pytest
 
 from pint import OffsetUnitCalculusError, Unit, UnitRegistry
+from pint.compat import np
 from pint.facets.plain.unit import UnitsContainer
 from pint.testsuite import QuantityTestCase, helpers
 
@@ -376,6 +377,36 @@ def test_log_unit_arithmetic(a, op, b, expected, module_registry_auto_offset):
     expected_q = Q_(expected)
     helpers.assert_quantity_almost_equal(result, expected_q)
     assert result.units == expected_q.units
+
+
+@helpers.requires_numpy
+@pytest.mark.parametrize(
+    "a, op, b",
+    [
+        ("10 dB", "add", "20 dB"),
+        ("10 dB", "sub", "20 dB"),
+        ("10 dBm", "add", "20 dB"),
+        ("10 dBm", "sub", "20 dB"),
+        ("20 dBm", "sub", "17 dBm"),
+    ],
+)
+def test_log_unit_inplace_arithmetic(a, op, b, module_registry_auto_offset):
+    """In-place += and -= on arrays must give the same result as + and -."""
+    Q_ = module_registry_auto_offset.Quantity
+    a_q = Q_(np.array([Q_(a).magnitude, 0.0]), Q_(a).units)
+    b_q = Q_(b)
+
+    if op == "add":
+        expected = a_q + b_q
+        result = a_q.copy()
+        result += b_q
+    elif op == "sub":
+        expected = a_q - b_q
+        result = a_q.copy()
+        result -= b_q
+
+    assert result.units == expected.units
+    helpers.assert_quantity_almost_equal(result, expected)
 
 
 @pytest.mark.xfail
