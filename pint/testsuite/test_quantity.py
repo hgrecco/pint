@@ -565,6 +565,26 @@ class TestQuantity(QuantityTestCase):
         result = Q_(input_string).to_unprefixed()
         assert result.units == ureg.Unit(expected)
 
+    @pytest.mark.parametrize(
+        ("input_string", "expected_magnitude", "expected_units"),
+        [
+            ("5 mg/kg", 5e-6, ""),
+            ("3 mL/L", 3e-3, ""),
+            ("2 mm/km", 2e-6, ""),
+            ("2 km*mm", 2.0, "m**2"),
+            ("4 um**2/mm", 4e-9, "m"),
+            ("3 kg*g", 3e-3, "kg**2"),
+        ],
+    )
+    def test_to_unprefixed_repeated_unit(
+        self, input_string, expected_magnitude, expected_units
+    ):
+        # Several prefixed spellings of the same unit must be combined,
+        # not overwrite each other.
+        result = self.Q_(input_string).to_unprefixed()
+        assert result.units == self.ureg.Unit(expected_units)
+        helpers.assert_quantity_almost_equal(result.magnitude, expected_magnitude)
+
     @helpers.requires_numpy
     def test_convert_numpy(self):
         # Conversions with single units take a different codepath than
