@@ -319,7 +319,10 @@ class PrettyFormatter(BaseFormatter):
             else:
                 mstr = format_number(magnitude)
 
-            m = _EXP_PATTERN.match(mstr)
+            # A "+" or " " sign option puts a sign before the number. Complex
+            # strings keep their old path here; open #2589 is about those.
+            signed_real = mstr[:1] in "+ " and "j" not in mstr
+            m = _EXP_PATTERN.match(mstr[1:] if signed_real else mstr)
 
             if m:
                 exp = int(m.group(2) + m.group(3))
