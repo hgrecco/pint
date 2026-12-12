@@ -231,6 +231,28 @@ class TestMeasurement(QuantityTestCase):
         with pytest.raises(ValueError):
             v.plus_minus(u, relative=True)
 
+    @pytest.mark.parametrize(
+        ("value", "error", "expected"),
+        [
+            ((68.0, "degF"), (1.0, "degC"), 1.8),
+            ((68.0, "degF"), (1.0, "delta_degC"), 1.8),
+            ((68.0, "degF"), (1.0, "K"), 1.8),
+            ((20.0, "degC"), (0.5, "K"), 0.5),
+            ((20.0, "degC"), (0.5, "delta_degC"), 0.5),
+            ((300.0, "K"), (1.0, "degC"), 1.0),
+            ((300.0, "K"), (1.8, "degF"), 1.0),
+        ],
+    )
+    def test_build_offset_units_error(self, value, error, expected):
+        # An uncertainty is a difference, so it must be converted like one,
+        # without the offset of the temperature scale.
+        v = self.Q_(*value)
+        e = self.Q_(*error)
+        for m in (v.plus_minus(e), self.ureg.Measurement(v, e)):
+            assert m.units == v.units
+            helpers.assert_quantity_almost_equal(m.value.magnitude, value[0])
+            helpers.assert_quantity_almost_equal(m.error.magnitude, expected)
+
     def test_propagate_linear(self):
         v1, u1 = self.Q_(8.0, "s"), self.Q_(0.7, "s")
         v2, u2 = self.Q_(5.0, "s"), self.Q_(0.6, "s")

@@ -12,6 +12,7 @@ Pint Changelog
 
 ### Other changes
 
+- Fix `plus_minus` and `Measurement` converting an uncertainty given in another temperature unit as an absolute temperature: `Quantity(68, "degF").plus_minus(Quantity(1, "degC"))` gave an error of 33.8 degF instead of 1.8 degF, and errors in kelvin or `delta_` units raised
 - Speed up `to_units_container` by using `isinstance` instead of `mro()` (#2565)
 - Add `array-api-compat` as an optional dependency (#2554)
 - Fix `Quantity(0, "degC") == Quantity(0, "degF")` and similar comparisons of zero in different offset units returning `True` (#2555)
