@@ -765,6 +765,35 @@ def _pad(array, pad_width, mode="constant", **kwargs):
     )
 
 
+@implements("histogram", "function")
+def _histogram(a, bins=10, range=None, density=None, weights=None):
+    # The bin edges share the units of a. Counts are plain numbers unless the
+    # weights have units, and a density is per (delta) unit of a.
+    registry = next(x for x in (a, bins, weights) if _is_quantity(x))._REGISTRY
+    units = a.units if _is_quantity(a) else registry.dimensionless
+    a = getattr(a, "_magnitude", a)
+    if _is_quantity(bins) or np.ndim(bins) > 0:
+        # Bin edges, rather than a number of bins or a binning method name
+        bins = convert_arg(bins, units)
+    if range is not None:
+        range = tuple(convert_arg(limit, units) for limit in range)
+    if _is_quantity(weights):
+        count_units = weights.units
+        weights = weights._magnitude
+    else:
+        count_units = None
+
+    hist, bin_edges = np.histogram(
+        a, bins=bins, range=range, density=density, weights=weights
+    )
+    if density:
+        count_units = get_op_output_unit("delta", units) ** -1
+    bin_edges = registry.Quantity(bin_edges, units)
+    if count_units is None:
+        return hist, bin_edges
+    return registry.Quantity(hist, count_units), bin_edges
+
+
 @implements("any", "function")
 def _any(a, *args, **kwargs):
     # Only valid when multiplicative unit/no offset
