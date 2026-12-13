@@ -219,6 +219,23 @@ class TestMeasurement(QuantityTestCase):
         func_registry.formatter.default_format = spec
         assert f"{m}" == expected
 
+    @pytest.mark.parametrize(
+        "spec, expected",
+        [
+            ("~", "4.00 +/- 0.10"),
+            ("~P", "4.00 ± 0.10"),
+            ("~L", r"4.00 \pm 0.10"),
+            ("~H", "4.00 &plusmn; 0.10"),
+            ("~C", "4.00+/-0.10"),
+            ("~T", "4.00 plus.minus 0.10"),
+            (".3u~S", "4.000(100)"),
+            (".1e~", "(4.0 +/- 0.1)e+00"),
+        ],
+    )
+    def test_format_unitless(self, func_registry, spec, expected):
+        m = func_registry.Measurement(4.0, 0.1)
+        assert format(m, spec) == expected
+
     def test_raise_build(self):
         v, u = self.Q_(1.0, "s"), self.Q_(0.1, "s")
         o = self.Q_(0.1, "m")

@@ -171,6 +171,8 @@ def join_unc(joint_fstring: str, lpar: str, rpar: str, mstr: str, ustr: str) -> 
 
     This avoids that `(3 + 1)` and `meter` becomes ((3 +/- 1) meter)
     """
+    if ustr == "":
+        return mstr
     if mstr.startswith(lpar) or mstr.endswith(rpar):
         return joint_fstring.format(mstr, ustr)
     return joint_fstring.format(lpar + mstr + rpar, ustr)
