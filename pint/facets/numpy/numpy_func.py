@@ -598,6 +598,19 @@ def _meshgrid(*xi, **kwargs):
     return [out * unit for out, unit in zip(res, input_units)]
 
 
+@implements("broadcast_arrays", "function")
+def _broadcast_arrays(*args, subok=False):
+    # Each output keeps the units of its own input, so inputs with different units
+    # are not converted to a common unit.
+    arrays = np.broadcast_arrays(
+        *(arg.m if _is_quantity(arg) else arg for arg in args), subok=subok
+    )
+    return tuple(
+        arg._REGISTRY.Quantity(array, arg.units) if _is_quantity(arg) else array
+        for array, arg in zip(arrays, args)
+    )
+
+
 @implements("full_like", "function")
 def _full_like(a, fill_value, **kwargs):
     # Make full_like by multiplying with array from ones_like in a
@@ -1274,7 +1287,6 @@ for func_str in (
     "vstack",
     "dstack",
     "column_stack",
-    "broadcast_arrays",
 ):
     implement_func(
         "function", func_str, input_units="all_consistent", output_unit="match_input"

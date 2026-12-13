@@ -380,17 +380,45 @@ class TestNumpyArrayManipulation(TestNumpyMethods):
         x = self.Q_(np.array([[1, 2, 3]]), "m")
         y = self.Q_(np.array([[4], [5]]), "nm")
         result = np.broadcast_arrays(x, y)
-        expected = self.Q_(
-            [
-                [[1.0, 2.0, 3.0], [1.0, 2.0, 3.0]],
-                [[4e-09, 4e-09, 4e-09], [5e-09, 5e-09, 5e-09]],
-            ],
-            "m",
+        expected = (
+            self.Q_([[1.0, 2.0, 3.0], [1.0, 2.0, 3.0]], "m"),
+            self.Q_([[4.0, 4.0, 4.0], [5.0, 5.0, 5.0]], "nm"),
         )
-        helpers.assert_quantity_equal(result, expected)
+        assert isinstance(result, tuple)
+        assert len(result) == 2
+        for actual_item, expected_item in zip(result, expected):
+            assert actual_item.units == expected_item.units
+            helpers.assert_quantity_equal(actual_item, expected_item)
 
         result = np.broadcast_arrays(x, y, subok=True)
-        helpers.assert_quantity_equal(result, expected)
+        assert isinstance(result, tuple)
+        assert len(result) == 2
+        for actual_item, expected_item in zip(result, expected):
+            assert actual_item.units == expected_item.units
+            helpers.assert_quantity_equal(actual_item, expected_item)
+
+    def test_broadcast_arrays_different_dimensionality(self):
+        # Each output keeps the units of its own input (#1928)
+        T = self.Q_(np.ones((3, 1)) * 250.0, "K")
+        v = self.Q_(np.ones((1, 2)) * 10.0, "m/s")
+        rho = self.Q_(np.ones((3, 2)), "kg/m**3")
+        result = np.broadcast_arrays(T, v, rho)
+        assert len(result) == 3
+        for actual_item, original in zip(result, (T, v, rho)):
+            assert actual_item.shape == (3, 2)
+            assert actual_item.units == original.units
+        helpers.assert_quantity_equal(result[0], self.Q_(np.full((3, 2), 250.0), "K"))
+        helpers.assert_quantity_equal(result[1], self.Q_(np.full((3, 2), 10.0), "m/s"))
+
+    def test_broadcast_arrays_plain_array(self):
+        x = self.Q_(np.array([[1, 2, 3]]), "m")
+        y = np.array([[4], [5]])
+        quantity_result, array_result = np.broadcast_arrays(x, y)
+        helpers.assert_quantity_equal(
+            quantity_result, self.Q_([[1, 2, 3], [1, 2, 3]], "m")
+        )
+        assert not hasattr(array_result, "units")
+        np.testing.assert_array_equal(array_result, [[4, 4, 4], [5, 5, 5]])
 
     def test_roll(self):
         helpers.assert_quantity_equal(
