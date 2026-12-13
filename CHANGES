@@ -13,6 +13,9 @@ Pint Changelog
 ### Other changes
 
 - Fix `^` followed by a width in a quantity format spec (e.g. `f"{q:^30}"`, `f"{q:*^30}"`) switching the unit to negative exponents or raising, instead of centring the quantity (#2562)
+- Show how to format Buckingham π groups directly with a registry's formatter (#1983)
+- Fix pretty (`P`) and HTML (`H`) formats leaving scientific notation as `e-10` when the format spec has a `+` or space sign option, e.g. `+.2e~P` (#2632)
+- Speed up `parse_units` cache hits by looking up the cached unit names by key (#2624)
 - Speed up `to_units_container` by using `isinstance` instead of `mro()` (#2565)
 - Add `array-api-compat` as an optional dependency (#2554)
 - Fix `Quantity(0, "degC") == Quantity(0, "degF")` and similar comparisons of zero in different offset units returning `True` (#2555)

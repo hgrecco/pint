@@ -21,30 +21,26 @@ quantity involving the magnitudes `V`, `T` and `L` with dimensions `[length]/[ti
 .. doctest::
 
     >>> from pint import pi_theorem
-    >>> pi_theorem({'V': '[length]/[time]', 'T': '[time]', 'L': '[length]'})
+    >>> result = pi_theorem({'V': '[length]/[time]', 'T': '[time]', 'L': '[length]'})
+    >>> result
     [{'V': 1.0, 'T': 1.0, 'L': -1.0}]
 
 The result indicates that a dimensionless quantity can be obtained by
 multiplying `V` by `T` and the inverse of `L`.
 
-Which can be pretty printed using the `Pint` formatter:
-
-.. doctest::
-
-    >>> from pint import formatter
-    >>> result = pi_theorem({'V': '[length]/[time]', 'T': '[time]', 'L': '[length]'})
-    >>> numerator = [item for item in result[0].items() if item[1]>0]
-    >>> denominator = [item for item in result[0].items() if item[1]<0]
-    >>> print(formatter(numerator, denominator))
-    V * T / L
-
-You can also apply the Buckingham π theorem associated to a Registry. In this case,
-you can use derived dimensions such as speed:
+A registry's formatter accepts the variable names and exponents from the first group.
 
 .. doctest::
 
     >>> from pint import UnitRegistry
     >>> ureg = UnitRegistry()
+    >>> print(ureg.formatter.format_unit(result[0].items()))
+    T * V / L
+
+The same registry can compute the groups using derived dimensions such as speed.
+
+.. doctest::
+
     >>> ureg.pi_theorem({'V': '[speed]', 'T': '[time]', 'L': '[length]'})
     [{'V': 1.0, 'T': 1.0, 'L': -1.0}]
 
