@@ -102,3 +102,13 @@ def test_change_file(tmp_path):
     assert ureg.x == 1235
     files = tuple(internal(ureg)._diskcache.cache_folder.glob("*.pickle"))
     assert len(files) == 4
+
+
+def test_compatible_units_from_cache(tmp_path):
+    ureg = pint.UnitRegistry(cache_folder=tmp_path)
+    expected = {str(u) for u in ureg.get_compatible_units("L")}
+    assert expected
+
+    # A second registry loads the cache built by the first one.
+    ureg = pint.UnitRegistry(cache_folder=tmp_path)
+    assert {str(u) for u in ureg.get_compatible_units("L")} == expected

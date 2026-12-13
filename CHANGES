@@ -12,6 +12,7 @@ Pint Changelog
 
 ### Other changes
 
+- Fix `get_compatible_units` returning nothing for a registry loaded from the disk cache, because the cached dimensional equivalents were never used (#1746)
 - Show how to format Buckingham π groups directly with a registry's formatter (#1983)
 - Fix pretty (`P`) and HTML (`H`) formats leaving scientific notation as `e-10` when the format spec has a `+` or space sign option, e.g. `+.2e~P` (#2632)
 - Speed up `parse_units` cache hits by looking up the cached unit names by key (#2624)
