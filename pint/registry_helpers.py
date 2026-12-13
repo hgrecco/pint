@@ -242,14 +242,18 @@ def _apply_defaults(sig, args, kwargs):
     values so that every argument is defined.
     """
 
+    args = list(args)
     for i, param in enumerate(sig.parameters.values()):
         if (
             i >= len(args)
             and param.default != Parameter.empty
             and param.name not in kwargs
         ):
-            kwargs[param.name] = param.default
-    return list(args), kwargs
+            if param.kind == Parameter.POSITIONAL_ONLY and i == len(args):
+                args.append(param.default)
+            else:
+                kwargs[param.name] = param.default
+    return args, kwargs
 
 
 @overload

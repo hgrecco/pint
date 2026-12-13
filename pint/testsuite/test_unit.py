@@ -891,6 +891,26 @@ class TestRegistry(QuantityTestCase):
             np.array([0.5]) * ureg.angstrom / ureg.second,
         )
 
+    def test_wraps_positional_only_default(self):
+        ureg = self.ureg
+
+        def func(x, y=2, /):
+            return x + y
+
+        f = ureg.wraps(None, ("meter", None))(func)
+        assert f(3 * ureg.meter) == 5
+        assert f(300 * ureg.centimeter) == 5
+        assert f(3 * ureg.meter, 4) == 7
+        with pytest.raises(TypeError):
+            f(3 * ureg.meter, y=4)
+
+        def mixed(x, y=2, /, z=3):
+            return x, y, z
+
+        m = ureg.wraps(None, ("meter", None, None))(mixed)
+        assert m(1 * ureg.meter) == (1, 2, 3)
+        assert m(1 * ureg.meter, z=4) == (1, 2, 4)
+
     def test_check(self):
         def func(x):
             return x
