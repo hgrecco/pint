@@ -752,7 +752,6 @@ class TestIssues(QuantityTestCase):
                 q.to("J")
 
     def test_issue1097_stale_parse_unit_cache(self):
-        # A cached unit name that is not in the registry forces a new parse
         ureg = UnitRegistry()
         internal(ureg)._cache.parse_unit["km", True] = UnitsContainer(not_a_unit=1)
         assert ureg.parse_units("km") == ureg.kilometer
