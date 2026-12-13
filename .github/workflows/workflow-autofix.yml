@@ -1,0 +1,23 @@
+name: workflow-autofix
+
+# Report-only check of the workflow files. It never changes files or pushes.
+on:
+  push:
+    branches: [master]
+    paths: [".github/workflows/**"]
+  pull_request:
+    paths: [".github/workflows/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  workflow-autofix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: fitzyracing1/workflow-autofix@838389493d86d0d9deedb3a5f32003db76380898 # v0.2.1
+        with:
+          fail-on: never
