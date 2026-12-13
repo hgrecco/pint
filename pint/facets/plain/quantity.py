@@ -1656,7 +1656,19 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
             if other is None:
                 # A loop in pandas-dev/pandas/core/common.py(86)consensus_name_attr() can result in OTHER being None
                 return bool_result(False)
-            if zero_or_nan(other, True):
+            if is_ndarray_or_duck(other) and (
+                self._is_multiplicative or self._REGISTRY.autoconvert_offset_to_baseunit
+            ):
+                # Only bare zeros can equal a dimensional quantity. Reducing
+                # over the array would also compute lazy arrays eagerly.
+                if self.dimensionality:
+                    magnitude = (
+                        self._magnitude
+                        if self._is_multiplicative
+                        else self.to_base_units()._magnitude
+                    )
+                    return (magnitude == 0) & (other == 0)
+            elif zero_or_nan(other, True):
                 # Handle the special case in which we compare to zero or NaN
                 # (or an array of zeros or NaNs)
                 if self._is_multiplicative:

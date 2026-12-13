@@ -61,6 +61,13 @@ def test_is_not_dask_collection(local_registry, numpy_array):
     assert not dask.is_dask_collection(q)
 
 
+def test_equal_bare_dask_array(local_registry, dask_array):
+    quantity = local_registry.Quantity(dask_array, units_)
+    with dask.callbacks.Callback(start=lambda _: pytest.fail("eager computation")):
+        result = quantity == dask_array
+    np.testing.assert_array_equal(result.compute(), dask_array.compute() == 0)
+
+
 def test_dask_scheduler(local_registry, dask_array):
     """Test that a pint.Quantity wrapped Dask array has the correct default scheduler."""
     q = local_registry.Quantity(dask_array, units_)

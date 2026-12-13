@@ -12,6 +12,7 @@ Pint Changelog
 
 ### Other changes
 
+- Compare quantities with bare arrays element by element so nonzero entries do not affect comparisons with zero (#1192)
 - Speed up `parse_units` cache hits by looking up the cached unit names by key (#2624)
 - Speed up `to_units_container` by using `isinstance` instead of `mro()` (#2565)
 - Add `array-api-compat` as an optional dependency (#2554)
