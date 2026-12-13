@@ -541,6 +541,11 @@ class TestNumpyMathematicalFunctions(TestNumpyMethods):
             np.diff(self.q_temperature, 1), [[1], [1]] * self.ureg.delta_degC
         )
 
+    def test_diff_zero_order(self):
+        q = self.q_temperature
+        assert np.diff(q, 0) is q
+        assert np.diff(q, n=0, prepend=1 * self.ureg.s) is q
+
     def test_diff_with_prepend_and_append(self):
         # Quantity `prepend` and `append` values are joined to the array, so they
         # should be converted to its units, not used as bare magnitudes
