@@ -2300,6 +2300,21 @@ class TestCompareNeutral(QuantityTestCase):
         # are different
         # assert not (self.Q_(np.arange(4), "J") == np.zeros(3))
 
+    @helpers.requires_numpy
+    @pytest.mark.parametrize(
+        "magnitude, units, expected",
+        [
+            ([0, 1, math.nan], "J", [True, False, False]),
+            (0, "J", [True, False, False]),
+            ([0, 100, math.nan], "percent", [True, True, False]),
+        ],
+    )
+    def test_equal_bare_mixed_array(self, magnitude, units, expected):
+        quantity = self.Q_(magnitude, units)
+        other = np.array([0, 1, np.nan])
+        np.testing.assert_array_equal(quantity == other, expected)
+        np.testing.assert_array_equal(other != quantity, np.logical_not(expected))
+
     def test_offset_equal_zero(self):
         ureg = self.ureg
         ureg.autoconvert_offset_to_baseunit = False
@@ -2324,6 +2339,12 @@ class TestCompareNeutral(QuantityTestCase):
         assert not (q1 == 0)
         assert not (q2 == 0)
         assert not (q0 == ureg.Quantity(0, ""))
+
+    @helpers.requires_numpy
+    def test_offset_autoconvert_equal_bare_mixed_array(self):
+        self.ureg.autoconvert_offset_to_baseunit = True
+        quantity = self.Q_([-273.15, 0], "degC")
+        np.testing.assert_array_equal(quantity == np.array([0, 1]), [True, False])
 
     def test_offset_zero_equal_offset_zero(self):
         # Zero in one offset unit is not zero in another one.
