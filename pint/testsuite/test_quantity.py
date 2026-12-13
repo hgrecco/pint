@@ -491,10 +491,10 @@ class TestQuantity(QuantityTestCase):
     def test_to_preferred_without_scipy(self):
         # Without scipy, to_preferred() raised an AttributeError about
         # "optimize" instead of saying that scipy is required.
-        from pint.compat import missing_module
+        from pint.compat import _missing_module
 
         ureg = self.ureg
-        with patch("pint.facets.plain.qto.scipy", missing_module("scipy")):
+        with patch("pint.facets.plain.qto.scipy", _missing_module("scipy")):
             with pytest.raises(Exception, match="requires scipy"):
                 self.Q_(1, "kWh").to_preferred([ureg.W, ureg.s])
 

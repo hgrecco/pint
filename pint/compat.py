@@ -74,7 +74,7 @@ def missing_dependency(
     return _inner
 
 
-def missing_module(package: str, display_name: str | None = None) -> types.ModuleType:
+def _missing_module(package: str, display_name: str | None = None) -> types.ModuleType:
     """Return a placeholder module that raises when any of its attributes is used.
 
     Unlike ``missing_dependency``, this works for code that uses the dependency
@@ -414,7 +414,7 @@ else:
 if HAS_SCIPY:
     import scipy
 else:
-    scipy = missing_module("scipy")
+    scipy = _missing_module("scipy")
 
 
 # Define location of pint.Quantity in NEP-13 type cast hierarchy by defining upcast
