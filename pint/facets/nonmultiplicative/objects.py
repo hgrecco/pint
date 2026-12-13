@@ -8,6 +8,8 @@ pint.facets.nonmultiplicative.objects
 
 from __future__ import annotations
 
+import operator
+
 from ..._typing import Magnitude
 from ..plain import PlainQuantity, PlainUnit
 
@@ -35,6 +37,13 @@ class NonMultiplicativeQuantity[MagnitudeT: Magnitude](PlainQuantity[MagnitudeT]
         ):
             return True
         return False
+
+    def _iadd_sub(self, other, op):
+        if self._check(other) and self._is_logarithmic and other._is_logarithmic:
+            return self._add_sub(
+                other, operator.add if op == operator.iadd else operator.sub
+            )
+        return super()._iadd_sub(other, op)
 
     def _get_delta_units(self) -> list[str]:
         """Return list of delta units ot the PlainQuantity object."""
