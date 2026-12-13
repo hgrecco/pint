@@ -6,8 +6,10 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6.0.2
-      - uses: prefix-dev/setup-pixi@v0.9.4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@a0af7a228712d6121d37aba47adf55c1332c9c2e # v0.9.4
         with:
           environments: lint
       - run: pixi run --environment lint lint --all-files --show-diff-on-failure
@@ -15,12 +17,14 @@ jobs:
   typecheck:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6.0.2
-      - uses: prefix-dev/setup-pixi@v0.9.4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@a0af7a228712d6121d37aba47adf55c1332c9c2e # v0.9.4
         with:
           environments: typecheck
           activate-environment: true
-      - uses: jakebailey/pyright-action@v2
+      - uses: jakebailey/pyright-action@6cabc0f01c4994be48fd45cd9dbacdd6e1ee6e5e # v2
         continue-on-error: true
         with:
           version: PATH
@@ -50,8 +54,10 @@ jobs:
             uncertainties: null
             extras: "babel==2.15 matplotlib==3.9.2"
     steps:
-      - uses: actions/checkout@v6.0.2
-      - uses: prefix-dev/setup-pixi@v0.9.4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@a0af7a228712d6121d37aba47adf55c1332c9c2e # v0.9.4
         with:
           environments: ${{ matrix.environment }}
           activate-environment: true
@@ -106,8 +112,10 @@ jobs:
           - environment: test-py314
             numpy: "numpy>=2.2.0,<2.3.0"
     steps:
-      - uses: actions/checkout@v6.0.2
-      - uses: prefix-dev/setup-pixi@v0.9.4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@a0af7a228712d6121d37aba47adf55c1332c9c2e # v0.9.4
         with:
           environments: ${{ matrix.environment }}
           activate-environment: true
@@ -130,8 +138,10 @@ jobs:
           - test-py314
         numpy: [null, "numpy>=2.4.0"]
     steps:
-      - uses: actions/checkout@v6.0.2
-      - uses: prefix-dev/setup-pixi@v0.9.4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@a0af7a228712d6121d37aba47adf55c1332c9c2e # v0.9.4
         with:
           environments: ${{ matrix.environment }}
           activate-environment: true
@@ -157,8 +167,10 @@ jobs:
       id-token: write  # for trusted publishing to PyPI
 
     steps:
-      - uses: actions/checkout@v6.0.2
-      - uses: prefix-dev/setup-pixi@v0.9.4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@a0af7a228712d6121d37aba47adf55c1332c9c2e # v0.9.4
         with:
           environments: build
       - name: Build the package
