@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import warnings
+
 import pytest
 
 from pint import DimensionalityError
@@ -309,6 +311,44 @@ class TestMeasurement(QuantityTestCase):
         y = self.Q_(5.0, "meter").plus_minus(0.1)
         assert x <= y
         assert not (x >= y)
+
+    @helpers.requires_uncertainties()
+    def test_measurement_comparison_does_not_warn(self):
+        """Comparisons must not use the deprecated uncertainties operators (#2213)."""
+        ureg = self.ureg
+        q = (10 * ureg.m).plus_minus(1)
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", FutureWarning)
+            assert q > 0
+            assert q >= 0
+            assert not q < 0
+            assert not q <= 0
+            # a plain quantity on the left, the measurement on the right
+            assert (9 * ureg.m) < q
+            assert (11 * ureg.m) >= q
+            # dimensionless measurements take a different code path
+            assert (10 * ureg.dimensionless).plus_minus(1) > 0
+            # so do offset units, which are compared in base units
+            offset_ureg = type(ureg)(autoconvert_offset_to_baseunit=True)
+            assert (10 * offset_ureg.degC).plus_minus(1) > 0
+
+    @helpers.requires_uncertainties()
+    def test_measurement_comparison_uses_nominal_values(self):
+        """Measurements are ordered by their nominal value (#2213)."""
+        ureg = self.ureg
+        m = 1 * ureg.m
+        q1 = (10 * m).plus_minus(1)
+        q2 = (9 * m).plus_minus(4)
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", FutureWarning)
+            assert q1 > q2
+            assert not q1 < q2
+            # same units, different units and equal nominal values
+            assert q1 > (990 * ureg.cm).plus_minus(1)
+            assert q1 >= (10 * ureg.m).plus_minus(2)
+            assert not q1 > (10 * ureg.m).plus_minus(2)
 
     def test_tokenization(self):
         from pint import pint_eval
