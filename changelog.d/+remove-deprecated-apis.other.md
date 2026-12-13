@@ -1,0 +1,1 @@
+Remove deprecated APIs: `ureg[...]` (use `ureg(...)` or `parse_expression`), `Quantity.format_babel`/`Unit.format_babel`, and registry `fmt_locale`, `set_fmt_locale` and `default_format` (use `ureg.formatter`)

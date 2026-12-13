@@ -2,4 +2,4 @@
 - [ ] Executed `pre-commit run --all-files` or `pixi run lint --all-files` with no errors
 - [ ] The change is fully covered by automated unit tests
 - [ ] Documented in docs/ as appropriate
-- [ ] Added an entry to the CHANGES file
+- [ ] Added a changelog fragment in `changelog.d/` (see `changelog.d/README.md`)
