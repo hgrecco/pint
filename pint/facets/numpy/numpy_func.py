@@ -1337,6 +1337,10 @@ def implement_diff_func(func_str, input_arguments, output_arguments=()):
     @implements(func_str, "function")
     def implementation(*args, **kwargs):
         bound_args = signature(func).bind(*args, **kwargs)
+        # For order zero NumPy returns the input without prepending or appending.
+        if func_str == "diff" and bound_args.arguments.get("n") == 0:
+            return bound_args.arguments["a"]
+
         first_input_units = _get_first_input_units(bound_args.arguments.values())
         result_unit = get_op_output_unit("delta", first_input_units)
 
