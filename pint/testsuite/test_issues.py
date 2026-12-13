@@ -1789,6 +1789,23 @@ def test_negative_magnitude_pretty_exponent_leaves_arrays_alone():
         assert formatted == f"{ureg.Quantity(np.array(values), 'meter'):}"
 
 
+def test_signed_spec_pretty_exponent(module_registry):
+    # The "+" and " " sign options put a sign before the magnitude, which the
+    # anchored exponent pattern did not allow, so "e-10" was left as is.
+    q = module_registry.Quantity(1.5e-10, "m")
+
+    assert f"{q:+.2e~P}" == "+1.50×10⁻¹⁰ m"
+    assert f"{q: .2e~P}" == " 1.50×10⁻¹⁰ m"
+    assert f"{q:+.2e~H}" == "+1.50×10<sup>-10</sup> m"
+    assert f"{q:+.2e~L}" == r"+1.50\times 10^{-10}\ \mathrm{m}"
+
+    # Signed complex magnitudes keep their old output; #2589 handles complex.
+    c = module_registry.Quantity(complex(1e-10, 2e-11), "m")
+    assert f"{c:+.2e~P}" == "+1.00e-10+2.00e-11j m"
+    assert f"{c: .2e~P}" == " 1.00e-10+2.00e-11j m"
+    assert f"{c:+.2e~H}" == "+1.00e-10+2.00e-11j m"
+
+
 def test_issue2403_unity_multiplication_reduces_dimensions():
     # A magnitude of 1 is shortcut in PlainUnit.__mul__ because non-multiplicative
     # units cannot go through the multiplication. That shortcut used to skip the
