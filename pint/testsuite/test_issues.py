@@ -751,6 +751,11 @@ class TestIssues(QuantityTestCase):
                 q = ureg.Quantity(1, "nm")
                 q.to("J")
 
+    def test_issue1097_stale_parse_unit_cache(self):
+        ureg = UnitRegistry()
+        internal(ureg)._cache.parse_unit["km", True] = UnitsContainer(not_a_unit=1)
+        assert ureg.parse_units("km") == ureg.kilometer
+
     def test_issue1066(self):
         """Verify calculations for offset units of higher dimension"""
         ureg = UnitRegistry()
