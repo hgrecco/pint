@@ -104,6 +104,51 @@ source = "vcs"
 [tool.uv]
 cache-keys = [{ file = "pyproject.toml" }, { git = true }]
 
+[tool.towncrier]
+filename = "CHANGES"
+directory = "changelog.d"
+template = "changelog.d/template.jinja"
+start_string = ".. towncrier release notes start\n"
+issue_format = "#{issue}"
+underlines = ["-", "", ""]
+wrap = false
+all_bullets = true
+
+[[tool.towncrier.type]]
+directory = "version"
+name = "Version changes"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "major"
+name = "Major changes"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "units"
+name = "Units and parsing"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "formatting"
+name = "Formatting changes"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "numpy"
+name = "NumPy"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "bugfix"
+name = "Bugfixes"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "other"
+name = "Other changes"
+showcontent = true
+
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib"
 xfail_strict = true

@@ -31,7 +31,8 @@ the changes using a pull request against the **master** branch.
 - If you are submitting new code, add tests (see below) and documentation.
 - Write "Closes #<bug number>" in the PR description or a comment, as described in the
   `github docs`_.
-- Log the change in the CHANGES file.
+- Log the change by adding a fragment file to ``changelog.d/``, as described in
+  ``changelog.d/README.md``. Do not edit CHANGES directly.
 - Execute ``pre-commit run --all-files`` and resolve any issues.
 
 In any case, feel free to use the `issue tracker`_ to discuss ideas for new features or improvements.
@@ -210,20 +211,16 @@ Maintainers may create a new release by tagging a commit::
     $ git tag -a 0.24.rc0 -m "Tagging 0.24.rc0"
     $ git push --tags
 
-For the final release, add date to the 0.24 section in CHANGES, then::
+For the final release, collect the fragments in ``changelog.d/`` into CHANGES
+(this deletes the fragments and stages the changes), then commit and tag::
 
+    $ pixi exec towncrier build --version 0.24
     $ git commit -a -m "Preparing for release 0.24"
     $ git tag -a 0.24 -m "Tagging 0.24"
-
-Then add to CHANGES the following::
-
-    0.25 (unreleased)
-    -----------------
-
-And push the tags and CHANGES ::
-
-    $ git commit -a -m "Back to development: 0.25"
     $ git push --tags
+
+Use ``pixi exec towncrier build --draft --version 0.24`` to preview the notes
+without changing anything.
 
 
 
