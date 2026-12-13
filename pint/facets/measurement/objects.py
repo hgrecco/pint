@@ -13,6 +13,7 @@ import re
 
 from ..._typing import Magnitude
 from ...compat import ufloat
+from ..nonmultiplicative.objects import NonMultiplicativeQuantity
 from ..plain import PlainQuantity, PlainUnit
 
 MISSING = object()
@@ -36,7 +37,7 @@ class MeasurementUnit(PlainUnit):
     pass
 
 
-class Measurement(PlainQuantity):
+class Measurement(NonMultiplicativeQuantity):
     """Implements a class to describe a quantity with uncertainty.
 
     Parameters

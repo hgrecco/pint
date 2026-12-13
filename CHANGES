@@ -12,6 +12,7 @@ Pint Changelog
 
 ### Other changes
 
+- Fix `Measurement` ignoring offset unit rules: `Measurement(20, 1, "degC") - Measurement(10, 1, "degC")` now returns `delta_degree_Celsius` instead of `degree_Celsius`, adding a delta unit works, and multiplying an offset unit raises `OffsetUnitCalculusError` as it does for `Quantity`
 - Show how to format Buckingham π groups directly with a registry's formatter (#1983)
 - Fix pretty (`P`) and HTML (`H`) formats leaving scientific notation as `e-10` when the format spec has a `+` or space sign option, e.g. `+.2e~P` (#2632)
 - Speed up `parse_units` cache hits by looking up the cached unit names by key (#2624)

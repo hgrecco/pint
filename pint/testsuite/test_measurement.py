@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from pint import DimensionalityError
+from pint import DimensionalityError, OffsetUnitCalculusError
 from pint.testsuite import QuantityTestCase, helpers
 
 
@@ -303,6 +303,36 @@ class TestMeasurement(QuantityTestCase):
                 r.value.magnitude, ml.value.magnitude / mr.value.magnitude
             )
             assert r.value.units == ml.value.units / mr.value.units
+
+    def test_offset_units(self):
+        M_ = self.ureg.Measurement
+        t1 = M_(20.0, 0.3, "degC")
+        t2 = M_(10.0, 0.4, "degC")
+
+        # The difference of two temperatures is a temperature difference.
+        r = t1 - t2
+        assert r.units == self.ureg.delta_degC
+        helpers.assert_quantity_almost_equal(r.value, self.Q_(10.0, "delta_degC"))
+        helpers.assert_quantity_almost_equal(r.error, self.Q_(0.5, "delta_degC"))
+        helpers.assert_quantity_almost_equal(r.to("K").value, self.Q_(10.0, "K"))
+
+        r = t1 - self.Q_(50.0, "degF")
+        assert r.units == self.ureg.delta_degC
+        helpers.assert_quantity_almost_equal(r.value, self.Q_(10.0, "delta_degC"))
+
+        # A temperature plus a temperature difference is a temperature.
+        r = t1 + M_(5.0, 0.4, "delta_degC")
+        assert r.units == self.ureg.degC
+        helpers.assert_quantity_almost_equal(r.value, self.Q_(25.0, "degC"))
+        helpers.assert_quantity_almost_equal(r.error.magnitude, 0.5)
+
+        # Multiplying an offset unit is ambiguous, as for a Quantity.
+        with pytest.raises(OffsetUnitCalculusError):
+            t1 * 2
+        with pytest.raises(OffsetUnitCalculusError):
+            t1 * self.Q_(1.0, "m")
+        with pytest.raises(OffsetUnitCalculusError):
+            t1**2
 
     def test_measurement_comparison(self):
         x = self.Q_(4.2, "meter")
