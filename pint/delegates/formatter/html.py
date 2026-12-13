@@ -74,7 +74,8 @@ class HTMLFormatter(BaseFormatter):
                         + "</pre>"
                     )
 
-        m = _EXP_PATTERN.match(mstr)
+        signed_real = mstr[:1] in "+ " and "j" not in mstr
+        m = _EXP_PATTERN.match(mstr[1:] if signed_real else mstr)
         _exp_formatter = lambda s: f"<sup>{s}</sup>"
 
         if m:
