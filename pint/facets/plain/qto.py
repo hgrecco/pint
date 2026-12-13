@@ -200,7 +200,7 @@ def to_compact[Q: PlainQuantity](quantity: Q, unit: UnitsContainer | None = None
 
 def _get_unprefixed(quantity: PlainQuantity) -> PlainQuantity:
     units = list(quantity._units.items())
-    new_units = []
+    new_unit_container = UnitsContainer()
 
     base_unit_map = {}
 
@@ -216,8 +216,9 @@ def _get_unprefixed(quantity: PlainQuantity) -> PlainQuantity:
         # check whether the base_unit for the unprefix_unit also maps to g
         if unprefix_unit in base_unit_map:
             unprefix_unit = base_unit_map[unprefix_unit]
-        new_units.append((unprefix_unit, unit[1]))
-    new_unit_container = UnitsContainer(new_units)
+        # Add the exponents up, as several units can share an unprefixed unit
+        # (e.g. mg/kg).
+        new_unit_container = new_unit_container.add(unprefix_unit, unit[1])
     return new_unit_container
 
 
