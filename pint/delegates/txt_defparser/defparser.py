@@ -69,9 +69,9 @@ def _relocate(
     path. Two identical files at different paths therefore get the same
     cached result, for example ``default_en.txt`` of the same pint version
     installed in two virtual environments. That result still holds the path
-    of whichever file was parsed first. If we kept it, parsing the file in 
-    environment B would read the
-    imported files from environment A, and fail once A is deleted.
+    of whichever file was parsed first. If we kept it, parsing the file in
+    environment B would read the imported files from environment A, and fail
+    once A is deleted.
     Replacing the path makes imports resolve next to the file we actually
     loaded.
     """
