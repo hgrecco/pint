@@ -327,6 +327,16 @@ def implement_func(func_type, func_str, input_units=None, output_unit=None):
             # Like the % and // operators, express the divisor in the units of the
             # dividend, otherwise e.g. np.mod(7 m, 200 cm) computes 7 % 200.
             args = (args[0], args[1].to(args[0].units), *args[2:])
+        elif (
+            func_str in ["fmod", "mod", "remainder", "floor_divide"]
+            and len(args) >= 2
+            and not _is_quantity(args[0])
+            and _is_quantity(args[1])
+            and args[1].dimensionless
+        ):
+            # Like the % and // operators, a plain-number dividend takes a dimensionless
+            # divisor by value, otherwise e.g. np.mod(7, 200 percent) computes 7 % 200.
+            args = (args[0], args[1].to(""), *args[2:])
 
         first_input_units = _get_first_input_units(args, kwargs)
         if input_units is None and kwargs.get("initial") is not None:

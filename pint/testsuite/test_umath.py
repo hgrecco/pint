@@ -413,6 +413,29 @@ class TestMathUfuncs(TestUFuncs):
         helpers.assert_quantity_almost_equal(np.mod(x1, x2), x1 % x2)
         helpers.assert_quantity_almost_equal(np.floor_divide(x1, x2), x1 // x2)
 
+    def test_mod_floor_divide_number_dividend(self):
+        # Like the % and // operators, a plain-number dividend takes a dimensionless
+        # divisor by value.
+        x1 = np.array([7.0, -7.0])
+        for x2 in (
+            self.Q_(200.0, "percent"),
+            self.Q_(2e6, "ppm"),
+            self.Q_(2.0, "m/km"),
+            self.Q_(2.0, "count"),
+        ):
+            for func in (np.mod, np.remainder, np.fmod, np.floor_divide):
+                helpers.assert_quantity_almost_equal(
+                    func(x1, x2), self.Q_(func(x1, x2.to("").magnitude), "")
+                )
+            helpers.assert_quantity_almost_equal(np.mod(7.0, x2), 7.0 % x2)
+            helpers.assert_quantity_almost_equal(np.float64(7.0) % x2, 7.0 % x2)
+            helpers.assert_quantity_almost_equal(np.floor_divide(7.0, x2), 7.0 // x2)
+            helpers.assert_quantity_almost_equal(np.float64(7.0) // x2, 7.0 // x2)
+        # A plain-number divisor is still read in the units of the dividend.
+        helpers.assert_quantity_almost_equal(
+            np.mod(self.Q_(400.0, "degree"), 360), self.Q_(40.0, "degree")
+        )
+
     def test_absolute(self):
         self._test1(np.absolute, (self.q2, self.qs, self.qless, self.qi), (), "same")
 
