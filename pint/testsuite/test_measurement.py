@@ -26,6 +26,14 @@ class TestMeasurement(QuantityTestCase):
         # Just check that we can eval this, as we can't __eq__ Measurements
         eval(repr(m).replace("Measurement", "M_"))
 
+    @pytest.mark.parametrize("spec", ["", "~", "~P", "C", ".1uS"])
+    def test_parse_dimensionless(self, spec):
+        m = self.ureg.Measurement(4.0, 0.1)
+        q = self.Q_(format(m, spec))
+        assert q.dimensionless
+        assert q.magnitude.nominal_value == pytest.approx(4.0)
+        assert q.magnitude.std_dev == pytest.approx(0.1)
+
     def test_build(self):
         M_ = self.ureg.Measurement
         v, u = self.Q_(4.0, "s"), self.Q_(0.1, "s")

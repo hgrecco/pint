@@ -169,8 +169,9 @@ def uncertainty_tokenizer(input_string: str) -> Generator[TokenInfo, None, None]
         toklist: IteratorLookAhead[TokenInfo], e_index: int
     ) -> TokenInfo | None:
         possible_e_token = toklist.lookahead(e_index)
+        # the token is empty (NEWLINE or ENDMARKER) at the end of the input
         if (
-            possible_e_token.string[0] == "e"
+            possible_e_token.string[:1] in ["e", "E"]
             and len(possible_e_token.string) > 1
             and possible_e_token.string[1].isdigit()
         ):
@@ -183,7 +184,7 @@ def uncertainty_tokenizer(input_string: str) -> Generator[TokenInfo, None, None]
                 line=possible_e_token.line,
             )
         elif (
-            possible_e_token.string[0] in ["e", "E"]
+            possible_e_token.string[:1] in ["e", "E"]
             and toklist.lookahead(e_index + 1).string in ["+", "-"]
             and toklist.lookahead(e_index + 2).type == tokenlib.NUMBER
         ):
