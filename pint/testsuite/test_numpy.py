@@ -1856,6 +1856,162 @@ class TestNumpyUnclassified(TestNumpyMethods):
             [1, 3] * self.ureg.m,
         )
 
+    def test_set_operations(self):
+        a = [1, 2, 3] * self.ureg.m
+        b = [200, 400] * self.ureg.cm
+        helpers.assert_quantity_equal(np.union1d(a, b), [1, 2, 3, 4] * self.ureg.m)
+        helpers.assert_quantity_equal(np.setdiff1d(a, b), [1, 3] * self.ureg.m)
+        helpers.assert_quantity_equal(np.setxor1d(a, b), [1, 3, 4] * self.ureg.m)
+        with pytest.raises(DimensionalityError):
+            np.union1d(a, [1, 2] * self.ureg.s)
+
+    def test_unique(self):
+        q = [3, 1, 3, 2] * self.ureg.m
+        helpers.assert_quantity_equal(np.unique(q), [1, 2, 3] * self.ureg.m)
+        values, counts = np.unique(q, return_counts=True)
+        helpers.assert_quantity_equal(values, [1, 2, 3] * self.ureg.m)
+        np.testing.assert_array_equal(counts, [1, 1, 2])
+        helpers.assert_quantity_equal(
+            np.sort(np.unique_values(q)), [1, 2, 3] * self.ureg.m
+        )
+
+    def test_take_numpy_func(self):
+        q = [1, 2, 3, 4] * self.ureg.m
+        helpers.assert_quantity_equal(np.take(q, [0, 2]), [1, 3] * self.ureg.m)
+
+    def test_trace_numpy_func(self):
+        helpers.assert_quantity_equal(np.trace(self.q), 5 * self.ureg.m)
+
+    def test_cumulative_sum(self):
+        helpers.assert_quantity_equal(
+            np.cumulative_sum([1, 2, 3] * self.ureg.m), [1, 3, 6] * self.ureg.m
+        )
+
+    def test_partition(self):
+        q = [4, 1, 3, 2] * self.ureg.m
+        assert np.partition(q, 1)[1] == 2 * self.ureg.m
+        assert np.argpartition(q, 1)[1] == 3
+
+    def test_lexsort(self):
+        q = [3, 1, 2] * self.ureg.m
+        np.testing.assert_array_equal(np.lexsort((q,)), [1, 2, 0])
+
+    def test_select(self):
+        q = [1, 2, 3, 4] * self.ureg.m
+        other = [10, 20, 30, 40] * self.ureg.cm
+        helpers.assert_quantity_equal(
+            np.select([q.m > 2], [q], default=0), [0, 0, 3, 4] * self.ureg.m
+        )
+        helpers.assert_quantity_almost_equal(
+            np.select([q.m < 2, q.m > 3], [q, other]), [1, 0, 0, 0.4] * self.ureg.m
+        )
+
+    def test_choose(self):
+        q = [1, 2, 3, 4] * self.ureg.m
+        other = [10, 20, 30, 40] * self.ureg.cm
+        helpers.assert_quantity_almost_equal(
+            np.choose([0, 1, 0, 1], [q, other]), [1, 0.2, 3, 0.4] * self.ureg.m
+        )
+
+    def test_array_equal(self):
+        q = [1, 2] * self.ureg.m
+        assert np.array_equal(q, [100, 200] * self.ureg.cm)
+        assert not np.array_equal(q, [100, 201] * self.ureg.cm)
+        assert not np.array_equal(q, [1, 2] * self.ureg.s)
+        assert np.array_equiv(q, [[100, 200], [100, 200]] * self.ureg.cm)
+
+    def test_convolve(self):
+        a = [1, 2, 3] * self.ureg.m
+        v = [0, 1, 0.5] * self.ureg.s
+        helpers.assert_quantity_equal(
+            np.convolve(a, v), [0, 1, 2.5, 4, 1.5] * self.ureg.m * self.ureg.s
+        )
+        helpers.assert_quantity_equal(
+            np.convolve(a, [1, 1], mode="valid"), [3, 5] * self.ureg.m
+        )
+
+    def test_kron(self):
+        a = [1, 2] * self.ureg.m
+        b = [1, 10] * self.ureg.s
+        helpers.assert_quantity_equal(
+            np.kron(a, b), [1, 10, 2, 20] * self.ureg.m * self.ureg.s
+        )
+
+    def test_linalg_cross(self):
+        a = [1, 0, 0] * self.ureg.m
+        b = [0, 1, 0] * self.ureg.N
+        helpers.assert_quantity_equal(
+            np.linalg.cross(a, b), [0, 0, 1] * self.ureg.m * self.ureg.N
+        )
+
+    def test_cov(self):
+        x = [1.0, 2.0, 3.0, 4.0] * self.ureg.m
+        y = [100.0, 300.0, 200.0, 400.0] * self.ureg.cm
+        helpers.assert_quantity_almost_equal(np.cov(x), (5 / 3) * self.ureg.m**2)
+        helpers.assert_quantity_almost_equal(
+            np.cov(x, y), np.cov([1, 2, 3, 4], [1, 3, 2, 4]) * self.ureg.m**2
+        )
+        with pytest.raises(DimensionalityError):
+            np.cov(x, [1.0, 2.0, 3.0, 4.0] * self.ureg.s)
+
+    def test_corrcoef(self):
+        x = [1.0, 2.0, 3.0, 4.0] * self.ureg.m
+        y = [1.0, 3.0, 2.0, 4.0] * self.ureg.s
+        np.testing.assert_allclose(
+            np.corrcoef(x, y), np.corrcoef([1, 2, 3, 4], [1, 3, 2, 4])
+        )
+
+    def test_linalg_inv(self):
+        q = [[2.0, 0.0], [0.0, 4.0]] * self.ureg.m
+        expected = [[0.5, 0.0], [0.0, 0.25]] / self.ureg.m
+        helpers.assert_quantity_almost_equal(np.linalg.inv(q), expected)
+        helpers.assert_quantity_almost_equal(np.linalg.pinv(q), expected)
+
+    def test_linalg_matrix_power(self):
+        q = [[1, 1], [0, 1]] * self.ureg.m
+        helpers.assert_quantity_equal(
+            np.linalg.matrix_power(q, 3), [[1, 3], [0, 1]] * self.ureg.m**3
+        )
+
+    def test_fft(self):
+        q = [1.0, 0.0, -1.0, 0.0] * self.ureg.V
+        helpers.assert_quantity_almost_equal(np.fft.fft(q), [0, 2, 0, 2] * self.ureg.V)
+        helpers.assert_quantity_almost_equal(np.fft.ifft(np.fft.fft(q)), q)
+        helpers.assert_quantity_almost_equal(np.fft.irfft(np.fft.rfft(q)), q)
+        helpers.assert_quantity_equal(np.fft.ifftshift(np.fft.fftshift(q)), q)
+
+    def test_real_imag_angle(self):
+        q = [1 + 1j, -2j] * self.ureg.V
+        helpers.assert_quantity_equal(np.real(q), [1, 0] * self.ureg.V)
+        helpers.assert_quantity_equal(np.imag(q), [1, -2] * self.ureg.V)
+        helpers.assert_quantity_almost_equal(
+            np.angle(q), [np.pi / 4, -np.pi / 2] * self.ureg.rad
+        )
+        helpers.assert_quantity_almost_equal(
+            np.angle(q, deg=True), [45, -90] * self.ureg.deg
+        )
+
+    def test_sinc_i0(self):
+        helpers.assert_quantity_almost_equal(
+            np.sinc(self.Q_(0.5, "")), self.Q_(2 / np.pi, "")
+        )
+        helpers.assert_quantity_almost_equal(
+            np.i0(self.Q_([0.0], "")), self.Q_([1.0], "")
+        )
+        with pytest.raises(DimensionalityError):
+            np.sinc(1 * self.ureg.m)
+
+    def test_bincount(self):
+        weights = [0.5, 1.0, 2.0] * self.ureg.kg
+        helpers.assert_quantity_equal(
+            np.bincount([0, 1, 1], weights=weights), [0.5, 3.0] * self.ureg.kg
+        )
+
+    def test_divmod(self):
+        quotient, remainder = np.divmod([7, 9] * self.ureg.m, 200 * self.ureg.cm)
+        helpers.assert_quantity_equal(quotient, [3, 4] * self.ureg.dimensionless)
+        helpers.assert_quantity_equal(remainder, [1, 1] * self.ureg.m)
+
     def test_linalg_norm(self):
         q = np.array([[3, 5, 8], [4, 12, 15]]) * self.ureg.m
         expected = [5, 13, 17] * self.ureg.m
