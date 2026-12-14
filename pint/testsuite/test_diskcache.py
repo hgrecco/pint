@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import decimal
 import pickle
+import shutil
 import time
 
 import flexparser as fp
@@ -102,3 +103,22 @@ def test_change_file(tmp_path):
     assert ureg.x == 1235
     files = tuple(internal(ureg)._diskcache.cache_folder.glob("*.pickle"))
     assert len(files) == 4
+
+
+def test_import_relative_to_loaded_file(tmp_path):
+    cache = tmp_path / "cache"
+    for name, value in (("a", 1234), ("b", 1235)):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "main.txt").write_text("@import other.txt\n")
+        (tmp_path / name / "other.txt").write_text(f"x = {value}")
+
+    ureg = pint.UnitRegistry(tmp_path / "a" / "main.txt", cache_folder=cache)
+    assert ureg.x == 1234
+
+    ureg = pint.UnitRegistry(tmp_path / "b" / "main.txt", cache_folder=cache)
+    assert ureg.x == 1235
+
+    # The cache must still work after the file that created it is gone.
+    shutil.rmtree(tmp_path / "a")
+    ureg = pint.UnitRegistry(tmp_path / "b" / "main.txt", cache_folder=cache)
+    assert ureg.x == 1235
