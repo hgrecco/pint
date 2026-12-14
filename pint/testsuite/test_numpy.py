@@ -1126,6 +1126,14 @@ class TestNumpyUnclassified(TestNumpyMethods):
         assert weights.units == original.units
         np.testing.assert_array_equal(weights.magnitude, original.magnitude)
 
+    def test_average_dimensional_weights(self):
+        data = self.Q_([1.0, 2.0, 4.0], "meter")
+        weights = self.Q_([1.0, 2.0, 3.0], "second")
+        result = np.average(data, weights=weights)
+        helpers.assert_quantity_almost_equal(
+            result, self.Q_(np.average([1.0, 2.0, 4.0], weights=[1, 2, 3]), "meter")
+        )
+
     @pytest.mark.parametrize("weights", [None, [1.0, 2.0, 3.0]])
     def test_average_plain_weights(self, weights):
         data = self.Q_([1.0, 2.0, 4.0], "meter")
