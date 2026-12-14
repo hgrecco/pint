@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import pathlib
 import typing as ty
 
@@ -56,7 +57,34 @@ class _PintParser(fp.Parser[PintRootBlock, ParserConfig]):
         if self._diskcache is None:
             return super().parse_file(path)
         content, _basename = self._diskcache.load(path, super().parse_file)
-        return content
+        return _relocate(content, path)
+
+
+def _relocate(
+    parsed: fp.ParsedSource[PintRootBlock, ParserConfig], path: pathlib.Path
+) -> fp.ParsedSource[PintRootBlock, ParserConfig]:
+    """Return ``parsed`` with its file path replaced by ``path``.
+
+    The disk cache looks entries up by the content of a file, not by its
+    path. Two identical files at different paths therefore get the same
+    cached result, for example ``default_en.txt`` of the same pint version
+    installed in two virtual environments. That result still holds the path
+    of whichever file was parsed first. If we kept it, parsing the file in
+    environment B would read the imported files from environment A, and fail
+    once A is deleted.
+    Replacing the path makes imports resolve next to the file we actually
+    loaded.
+    """
+    bof = parsed.parsed_source.opening
+    if not isinstance(bof, fp.BOF) or bof.path == path:
+        return parsed
+    new_bof = fp.BOF(bof.content_hash, path, path.stat().st_mtime)
+    new_bof.set_position(*bof.get_position())
+    if bof.raw is not None:
+        new_bof.set_raw(bof.raw)
+    root = copy.copy(parsed.parsed_source)
+    object.__setattr__(root, "opening", new_bof)
+    return fp.ParsedSource(root, parsed.config)
 
 
 class DefParser:
