@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from pint.errors import DefinitionSyntaxError
 from pint.pint_eval import build_eval_tree, plain_tokenizer, uncertainty_tokenizer
 from pint.util import string_preprocessor
 
@@ -207,3 +208,15 @@ def test_build_eval_tree_deeply_nested_raises_definition_syntax_error(
     evil = "kg " + f"{op} kg " * 1000
     with pytest.raises(DefinitionSyntaxError):
         build_eval_tree(tokenizer(evil))
+
+
+@pytest.mark.parametrize("tokenizer", TOKENIZERS)
+@pytest.mark.parametrize(
+    "input_text",
+    ("()", "3*()", "2*)", "(*)", "(**(1+2))*)3"),
+)
+def test_build_eval_tree_malformed_raises_syntax_error(tokenizer, input_text: str):
+    # Malformed/empty parentheses must raise the documented DefinitionSyntaxError,
+    # not a bare AssertionError. See gh-2601.
+    with pytest.raises(DefinitionSyntaxError):
+        build_eval_tree(tokenizer(input_text))
