@@ -4,6 +4,7 @@ Pint Changelog
 0.27.0 (unreleased)
 -------------------
 
+- Speed up addition and subtraction between quantities with identical multiplicative units (#2473)
 ### Version changes
 
 - Drop support for Python 3.12, following SPEC 0 (#2571)
