@@ -192,6 +192,21 @@ def test_build_eval_tree_missing_operand_raises_definition_syntax_error(
 
 
 @pytest.mark.parametrize("tokenizer", TOKENIZERS)
+@pytest.mark.parametrize(
+    "input_text", ["()", "(())", "kg ** ()", "kg * ()", "kg ** (2+)", "kg ** (2+())"]
+)
+def test_build_eval_tree_empty_group_raises_definition_syntax_error(
+    tokenizer, input_text: str
+):
+    # An empty group or a group ending in an operator must raise a pint
+    # DefinitionSyntaxError, with or without `python -O` (#2601, #2642).
+    from pint.errors import DefinitionSyntaxError
+
+    with pytest.raises(DefinitionSyntaxError, match="missing operand"):
+        build_eval_tree(tokenizer(input_text))
+
+
+@pytest.mark.parametrize("tokenizer", TOKENIZERS)
 @pytest.mark.parametrize("op", ["**", "^"])
 def test_build_eval_tree_deeply_nested_raises_definition_syntax_error(
     tokenizer, op: str

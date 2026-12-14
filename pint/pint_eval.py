@@ -489,13 +489,14 @@ def _build_eval_tree(
                     raise DefinitionSyntaxError(
                         f"unopened parentheses in tokens: {current_token}"
                     )
+                elif result is None:
+                    # "()", or an operator with nothing after it, e.g. "(2 +)"
+                    raise DefinitionSyntaxError("missing operand")
                 elif prev_op == "(":
                     # close parenthetical group
-                    assert result is not None
                     return result, index
                 else:
                     # parenthetical group ending, but we need to close sub-operations within group
-                    assert result is not None
                     return result, index - 1
             elif token_text == "(":
                 # gather parenthetical group
