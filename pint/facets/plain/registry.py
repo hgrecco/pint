@@ -1341,7 +1341,13 @@ class GenericPlainRegistry[QuantityT: PlainQuantity, UnitT: PlainUnit](
         # If this is the case, force self._units to be repopulated.
         if as_delta and (input_string, case_sensitive) in cache:
             cached = cache[input_string, case_sensitive]
-            if all(name in self._units for name in cached):
+            units = self._units
+            try:
+                for name in cached:
+                    units[name]
+            except KeyError:
+                pass
+            else:
                 return cached
 
         input_string = self._apply_preprocessors(input_string)
