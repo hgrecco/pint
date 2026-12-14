@@ -4,6 +4,7 @@ Pint Changelog
 0.27.0 (unreleased)
 -------------------
 
+- Preserve units and uncertainty when arithmetic on a scalar Measurement produces a NumPy array (#2557)
 ### Version changes
 
 - Drop support for Python 3.12, following SPEC 0 (#2571)
