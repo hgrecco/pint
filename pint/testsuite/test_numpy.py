@@ -2074,3 +2074,35 @@ class TestToCompact:
     )
     def test_to_compact_no_finite_power(self, values):
         assert (values * self.ureg.m).to_compact().units == "meter"
+
+    @pytest.mark.parametrize(
+        "values, kwargs",
+        [
+            ([1000.0, 2000.0], {}),
+            ([0.001, 0.002], {}),
+            ([10.0, 2000.0], {"maximumPrefix": True}),
+        ],
+    )
+    def test_to_compact_offset_unit(self, values, kwargs):
+        # An offset unit can't take an SI prefix, so the array comes back unchanged,
+        # as it does for a scalar (#2584).
+        q = self.Q_(values, "degree_Celsius")
+        compact = q.to_compact(**kwargs)
+        assert compact.units == q.units
+        helpers.assert_quantity_equal(compact, q)
+
+    @pytest.mark.parametrize("units", ["degree_Celsius", "kelvin"])
+    def test_to_compact_offset_unit_target(self, units):
+        q = self.Q_([1000.0, 2000.0], units)
+        compact = q.to_compact(unit="degree_Fahrenheit")
+        helpers.assert_quantity_almost_equal(compact, q.to("degree_Fahrenheit"))
+
+    def test_to_compact_offset_unit_to_multiplicative_target(self):
+        q = self.Q_([1000.0, 2000.0], "degree_Celsius")
+        compact = q.to_compact(unit="kelvin")
+        assert compact.units == "kilokelvin"
+        helpers.assert_quantity_almost_equal(compact, q.to("kilokelvin"))
+
+    def test_to_compact_delta_offset_unit_still_compacts(self):
+        compact = self.Q_([1000.0, 2000.0], "delta_degree_Celsius").to_compact()
+        assert compact.units == "kilodelta_degree_Celsius"

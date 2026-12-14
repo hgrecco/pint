@@ -135,6 +135,13 @@ def test_to_compact_offset_unit(sess_registry, magnitude):
     assert compact.units == q.units
 
 
+def test_to_compact_offset_unit_target(sess_registry):
+    # Converting to an offset unit leaves nothing to prefix (#2584).
+    q = sess_registry.Quantity(1000, "kelvin")
+    compact = q.to_compact("degree_Fahrenheit")
+    helpers.assert_quantity_almost_equal(compact, q.to("degree_Fahrenheit"))
+
+
 def test_to_compact_delta_offset_unit_still_compacts(sess_registry):
     # delta_degree_Celsius is multiplicative, so compacting must still apply a
     # prefix (no regression from the offset-unit guard).

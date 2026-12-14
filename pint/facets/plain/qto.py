@@ -180,6 +180,8 @@ def to_compact[Q: PlainQuantity](quantity: Q, unit: UnitsContainer | None = None
 
     SI_powers, SI_bases = _get_si_prefixes(quantity._REGISTRY)
     q_base, unit_str, unit_power = _get_compact_base(quantity, unit)
+    if q_base._get_non_multiplicative_units():
+        return q_base
 
     magnitude = q_base.magnitude
     # Support uncertainties
