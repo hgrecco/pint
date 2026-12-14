@@ -17,6 +17,7 @@ need.
 from __future__ import annotations
 
 import pathlib
+import threading
 from collections.abc import Iterable, Iterator, Sequence
 from typing import (
     TYPE_CHECKING,
@@ -627,16 +628,96 @@ class UnitRegistry(
     check = registry_helpers.check
 
 
+def _wait_if_initializing(registry: object) -> bool:
+    """Wait until another thread finishes initializing a LazyRegistry.
+
+    Returns True when the caller should re-dispatch the operation on the
+    registry's updated class, or False when the current thread is actively
+    running initialization on ``_InitializingUnitRegistry``.
+    """
+    d = object.__getattribute__(registry, "__dict__")
+    lock = d.get("_init_lock")
+    init_tid = d.get("_init_thread_id")
+    if lock is not None and init_tid is not None and threading.get_ident() != init_tid:
+        with lock:
+            pass
+        return True
+    return (
+        object.__getattribute__(registry, "__class__") is not _InitializingUnitRegistry
+    )
+
+
+class _InitializingUnitRegistry(UnitRegistry):
+    """Temporary class used while ``LazyRegistry`` initializes in-place.
+
+    Allows the initializing thread direct access to ``UnitRegistry`` methods
+    while blocking concurrent threads until initialization finishes and the
+    instance transitions to ``UnitRegistry``.
+    """
+
+    def __getattribute__(self, name: str) -> Any:
+        if _wait_if_initializing(self):
+            return getattr(self, name)
+        return super().__getattribute__(name)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if _wait_if_initializing(self):
+            setattr(self, name, value)
+            return
+        super().__setattr__(name, value)
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        if _wait_if_initializing(self):
+            return self(*args, **kwargs)
+        return super().__call__(*args, **kwargs)
+
+    def __contains__(self, item: Any, /) -> bool:
+        if _wait_if_initializing(self):
+            return item in self
+        return super().__contains__(item)
+
+    def __iter__(self) -> Iterator[str]:
+        if _wait_if_initializing(self):
+            return iter(self)
+        return super().__iter__()
+
+    def __dir__(self) -> list[str]:
+        if _wait_if_initializing(self):
+            return dir(self)
+        return super().__dir__()
+
+
 class LazyRegistry[QuantityT: Quantity, UnitT: Unit]:
     def __init__(self, args=None, kwargs=None):
         self.__dict__["params"] = args or (), kwargs or {}
+        self.__dict__["_init_lock"] = threading.Lock()
 
     def __init(self):
-        args, kwargs = self.__dict__["params"]
-        kwargs["on_redefinition"] = "raise"
-        self.__class__ = UnitRegistry
-        self.__init__(*args, **kwargs)
-        self._after_init()
+        d = self.__dict__
+        lock = d.get("_init_lock")
+        if lock is None:
+            return
+        with lock:
+            if object.__getattribute__(self, "__class__") is not LazyRegistry:
+                return
+            args, kwargs = d["params"]
+            init_kwargs = {**kwargs, "on_redefinition": "raise"}
+            d["_init_thread_id"] = threading.get_ident()
+            try:
+                object.__setattr__(self, "__class__", _InitializingUnitRegistry)
+                self.__init__(*args, **init_kwargs)
+                self._after_init()
+            except BaseException:
+                object.__setattr__(self, "__class__", LazyRegistry)
+                for key in list(d):
+                    if key not in ("params", "_init_lock"):
+                        d.pop(key, None)
+                raise
+            else:
+                object.__setattr__(self, "__class__", UnitRegistry)
+                d.pop("params", None)
+                d.pop("_init_thread_id", None)
+                d.pop("_init_lock", None)
 
     def __getattr__(self, item):
         if item == "_on_redefinition":
@@ -658,6 +739,18 @@ class LazyRegistry[QuantityT: Quantity, UnitT: Unit]:
     def __call__(self, *args, **kwargs):
         self.__init()
         return self(*args, **kwargs)
+
+    def __contains__(self, item):
+        self.__init()
+        return item in self
+
+    def __iter__(self):
+        self.__init()
+        return iter(self)
+
+    def __dir__(self):
+        self.__init()
+        return dir(self)
 
 
 class ApplicationRegistry:

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import pickle
+import threading
 
 import pytest
 
 from pint import (
     ApplicationRegistry,
+    LazyRegistry,
     Measurement,
     Quantity,
     UndefinedUnitError,
@@ -286,3 +288,108 @@ def test_modify_application_registry():
     ar.force_ndarray_like = True
 
     assert ar.force_ndarray_like == u.force_ndarray_like
+
+
+def test_lazy_registry_thread_safe_getattr():
+    n_threads = 8
+    for _ in range(3):
+        reg = ApplicationRegistry(LazyRegistry())
+        barrier = threading.Barrier(n_threads)
+        results: list[tuple[int, object]] = []
+        errors: list[BaseException] = []
+        results_lock = threading.Lock()
+
+        def worker(idx: int) -> None:
+            barrier.wait()
+            try:
+                unit = reg.pixel if idx % 2 == 0 else reg.meter
+            except BaseException as exc:
+                with results_lock:
+                    errors.append(exc)
+            else:
+                with results_lock:
+                    results.append((idx, unit))
+
+        threads = [threading.Thread(target=worker, args=(i,)) for i in range(n_threads)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+        assert errors == []
+        assert len(results) == n_threads
+        underlying = reg.get()
+        assert type(underlying) is UnitRegistry
+        for idx, unit in results:
+            expected = "pixel" if idx % 2 == 0 else "meter"
+            assert str(unit) == expected
+            assert unit._REGISTRY is underlying
+
+
+def test_lazy_registry_thread_safe_mixed_operations():
+    lazy = LazyRegistry()
+    reg = ApplicationRegistry(lazy)
+    barrier = threading.Barrier(6)
+    errors: list[BaseException] = []
+    errors_lock = threading.Lock()
+
+    def run(fn) -> None:
+        barrier.wait()
+        try:
+            fn()
+        except BaseException as exc:
+            with errors_lock:
+                errors.append(exc)
+
+    def check_attr() -> None:
+        assert str(reg.meter) == "meter"
+
+    def check_call() -> None:
+        q = reg("2 km")
+        assert q.to("m").magnitude == 2000
+
+    def check_contains() -> None:
+        assert "second" in reg
+
+    def check_setattr() -> None:
+        reg.force_ndarray_like = False
+
+    def check_unit() -> None:
+        assert str(reg.Unit("kg")) == "kilogram"
+
+    def check_dir() -> None:
+        assert "meter" in dir(reg)
+
+    threads = [
+        threading.Thread(target=run, args=(fn,))
+        for fn in (
+            check_attr,
+            check_call,
+            check_contains,
+            check_setattr,
+            check_unit,
+            check_dir,
+        )
+    ]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert errors == []
+    assert type(lazy) is UnitRegistry
+    assert "params" not in lazy.__dict__
+    assert "_init_lock" not in lazy.__dict__
+    assert "_init_thread_id" not in lazy.__dict__
+
+
+def test_lazy_registry_init_failure_restores_state():
+    lazy = LazyRegistry(args=("nonexistent_definitions_file_2039.txt",))
+    with pytest.raises(FileNotFoundError):
+        _ = lazy.meter
+    assert type(lazy) is LazyRegistry
+    assert "_init_thread_id" not in lazy.__dict__
+    assert "_init_lock" in lazy.__dict__
+    with pytest.raises(FileNotFoundError):
+        _ = lazy.meter
+    assert type(lazy) is LazyRegistry
