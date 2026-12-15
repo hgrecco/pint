@@ -1999,3 +1999,14 @@ def test_issue2535(func_registry):
 def test_issue2543_dot_multiplication(expr, expected):
     ureg = UnitRegistry()
     assert ureg.parse_units(expr) == ureg.parse_units(expected)
+
+
+@pytest.mark.parametrize("expr", ['1 "kg"', "1 'kg'", '1 b"kg"', '1 f"kg"'])
+def test_parse_expression_string_token_raises(sess_registry, expr):
+    with pytest.raises(DefinitionSyntaxError):
+        sess_registry.parse_expression(expr)
+
+
+@pytest.mark.parametrize("expr", [" 1 kg", "1 kg # mass"])
+def test_parse_expression_layout_tokens_ignored(sess_registry, expr):
+    assert sess_registry.parse_expression(expr) == sess_registry.Quantity(1, "kg")
