@@ -71,6 +71,13 @@ def test_unit_expression_undefined_name(sess_registry):
         sess_registry.Quantity(value=1, units="megaundefined")
 
 
+def test_parsec_is_648000_over_pi_astronomical_units(sess_registry):
+    # IAU 2015 Resolution B2 defines the parsec as exactly (648000 / pi) au.
+    # Defining it as 1 / tan(1 arcsecond) au made it 2.4e5 m (7.8e-12) short.
+    parsec = sess_registry.Quantity(1, "parsec").to("meter").magnitude
+    assert parsec == pytest.approx(648000 / math.pi * 149597870700, rel=1e-15)
+
+
 # TODO: do not subclass from QuantityTestCase
 class TestUnit(QuantityTestCase):
     def test_creation(self):
