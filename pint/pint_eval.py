@@ -552,6 +552,15 @@ def _build_eval_tree(
             else:
                 # get first token
                 result = EvalTreeNode(left=current_token)
+        elif token_type not in (
+            tokenlib.NEWLINE,
+            tokenlib.NL,
+            tokenlib.INDENT,
+            tokenlib.DEDENT,
+            tokenlib.COMMENT,
+            tokenlib.ENDMARKER,
+        ):
+            raise DefinitionSyntaxError(f"unexpected token '{token_text}'")
 
         if tokens[index][0] == tokenlib.ENDMARKER:
             if prev_op == "(":
