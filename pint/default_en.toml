@@ -281,7 +281,7 @@ micron = { value = "micrometer", symbol = "μ", aliases = ["µ"] }
 fermi = { value = "femtometer", symbol = "fm" }
 light_year = { value = "speed_of_light * julian_year", symbol = "ly", aliases = ["lightyear"] }
 astronomical_unit = { value = "149597870700 * meter", symbol = "au" }                                                                 # since Aug 2012
-parsec = { value = "1 / tansec * astronomical_unit", symbol = "pc" }
+parsec = { value = "648000 / pi * astronomical_unit", symbol = "pc" }  # IAU 2015 Resolution B2
 nautical_mile = { value = "1852 * meter", symbol = "nmi" }
 bohr = { value = "hbar / (alpha * m_e * c)", symbol = "a_0", aliases = ["a0", "bohr_radius", "atomic_unit_of_length", "a_u_length"] }
 planck_length = { value = "(hbar * gravitational_constant / c ** 3) ** 0.5" }

@@ -160,7 +160,7 @@ micron = micrometer = μ = µ
 fermi = femtometer = fm
 light_year = speed_of_light * julian_year = ly = lightyear
 astronomical_unit = 149597870700 * meter = au  # since Aug 2012
-parsec = 1 / tansec * astronomical_unit = pc
+parsec = 648000 / pi * astronomical_unit = pc  # IAU 2015 Resolution B2
 nautical_mile = 1852 * meter = nmi
 bohr = hbar / (alpha * m_e * c) = a_0 = a0 = bohr_radius = atomic_unit_of_length = a_u_length
 planck_length = (hbar * gravitational_constant / c ** 3) ** 0.5
