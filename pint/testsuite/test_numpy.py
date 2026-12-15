@@ -1195,6 +1195,37 @@ class TestNumpyUnclassified(TestNumpyMethods):
             np.nanstd(self.q_nan), 0.81650 * self.ureg.m, rtol=1e-5
         )
 
+    def test_std_var_with_mean_arg(self):
+        # A Quantity `mean` is converted to the units of the data
+        mean = 250 * self.ureg.cm
+        helpers.assert_quantity_almost_equal(
+            np.var(self.q, mean=mean), 1.25 * self.ureg.m**2
+        )
+        helpers.assert_quantity_almost_equal(
+            np.std(self.q, mean=mean), 1.11803 * self.ureg.m, rtol=1e-5
+        )
+        helpers.assert_quantity_almost_equal(
+            np.nanvar(self.q_nan, mean=200 * self.ureg.cm),
+            0.66667 * self.ureg.m**2,
+            rtol=1e-5,
+        )
+        helpers.assert_quantity_almost_equal(
+            np.nanstd(self.q_nan, mean=200 * self.ureg.cm),
+            0.81650 * self.ureg.m,
+            rtol=1e-5,
+        )
+        helpers.assert_quantity_almost_equal(
+            np.var(self.q, axis=1, keepdims=True, mean=[[150], [350]] * self.ureg.cm),
+            [[0.25], [0.25]] * self.ureg.m**2,
+        )
+        helpers.assert_quantity_almost_equal(
+            np.std(self.q_temperature, mean=self.Q_(36.5, self.ureg.degF)),
+            1.11803 * self.ureg.delta_degC,
+            rtol=1e-5,
+        )
+        with pytest.raises(DimensionalityError):
+            np.var(self.q, mean=1 * self.ureg.s)
+
     def test_conj(self):
         helpers.assert_quantity_equal((self.q * (1 + 1j)).conj(), self.q * (1 - 1j))
         helpers.assert_quantity_equal(

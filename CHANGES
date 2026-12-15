@@ -12,6 +12,7 @@ Pint Changelog
 
 ### Other changes
 
+- Fix `numpy.std`, `numpy.var`, `numpy.nanstd` and `numpy.nanvar` ignoring the units of a Quantity `mean` keyword, e.g. `np.var(Q_([1, 3], "m"), mean=Q_(200, "cm"))` returned 39205 m² instead of 1 m²
 - Show how to format Buckingham π groups directly with a registry's formatter (#1983)
 - Fix pretty (`P`) and HTML (`H`) formats leaving scientific notation as `e-10` when the format spec has a `+` or space sign option, e.g. `+.2e~P` (#2632)
 - Speed up `parse_units` cache hits by looking up the cached unit names by key (#2624)
