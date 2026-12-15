@@ -128,6 +128,8 @@ def test_format_unit_fraction_exponent_absorbs_noise(func_registry):
         ("degR", r"\mathrm{{}^{\circ}R}", r"\si[]{\degree R}"),
         ("delta_degC", r"\mathrm{\Delta {}^{\circ}C}", r"\si[]{\degreeCelsius}"),
         ("delta_degF", r"\mathrm{\Delta {}^{\circ}F}", r"\si[]{\degree F}"),
+        ("degRe", r"\mathrm{{}^{\circ}Re}", r"\si[]{\degree Re}"),
+        ("delta_degRe", r"\mathrm{\Delta {}^{\circ}Re}", r"\si[]{\degree Re}"),
     ],
 )
 def test_format_temperature_latex(func_registry, unit, latex, siunitx):

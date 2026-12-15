@@ -128,6 +128,7 @@ _SIUNITX_UNITS = {
     "degree_Celsius": r"\degreeCelsius",
     "degree_Fahrenheit": r"\degree F",
     "degree_Rankine": r"\degree R",
+    "degree_Reaumur": r"\degree Re",
 }
 
 
