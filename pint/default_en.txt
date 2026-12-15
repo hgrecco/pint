@@ -280,7 +280,8 @@ british_thermal_unit = 1055.056 * joule = Btu = BTU = Btu_iso
 international_british_thermal_unit = 1e3 * pound / kilogram * degR / kelvin * international_calorie = Btu_it
 thermochemical_british_thermal_unit = 1e3 * pound / kilogram * degR / kelvin * calorie = Btu_th
 quadrillion_Btu = 1e15 * Btu = quad
-therm = 1e5 * Btu = thm = EC_therm
+therm = 1e5 * Btu = thm
+EC_therm = 1.05506e8 * joule  # Council Directive 80/181/EEC
 US_therm = 1.054804e8 * joule  # approximate, no exact definition
 ton_TNT = 1e9 * calorie = tTNT
 tonne_of_oil_equivalent = 1e10 * international_calorie = toe

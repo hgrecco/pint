@@ -391,7 +391,8 @@ british_thermal_unit = { value = "1055.056 * joule", symbol = "Btu", aliases = [
 international_british_thermal_unit = { value = "1e3 * pound / kilogram * degR / kelvin * international_calorie", symbol = "Btu_it" }
 thermochemical_british_thermal_unit = { value = "1e3 * pound / kilogram * degR / kelvin * calorie", symbol = "Btu_th" }
 quadrillion_Btu = { value = "1e15 * Btu", symbol = "quad" }
-therm = { value = "1e5 * Btu", symbol = "thm", aliases = ["EC_therm"] }
+therm = { value = "1e5 * Btu", symbol = "thm" }
+EC_therm = { value = "1.05506e8 * joule" }                                                                                           # Council Directive 80/181/EEC
 US_therm = { value = "1.054804e8 * joule" }                                                                                          # approximate, no exact definition
 ton_TNT = { value = "1e9 * calorie", symbol = "tTNT" }
 tonne_of_oil_equivalent = { value = "1e10 * international_calorie", symbol = "toe" }
