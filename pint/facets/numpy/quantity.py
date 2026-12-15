@@ -93,7 +93,10 @@ class NumpyQuantity[MagnitudeT: Magnitude](PlainQuantity[MagnitudeT]):
 
         # Set input units if needed
         if func.__name__ in set_units_ufuncs:
-            self.__ito_if_needed(set_units_ufuncs[func.__name__][0])
+            input_unit = set_units_ufuncs[func.__name__][0]
+            if not (self.unitless and input_unit == "radian"):
+                magnitude = self._REGISTRY._into_ndarray_like(self.m_as(input_unit))
+                func = getattr(magnitude, func.__name__)
 
         value = func(*args, **kwargs)
 
@@ -216,12 +219,6 @@ class NumpyQuantity[MagnitudeT: Magnitude](PlainQuantity[MagnitudeT]):
         Wraps np.prod().
         """
         return np.prod(self, *args, **kwargs)
-
-    def __ito_if_needed(self, to_units):
-        if self.unitless and to_units == "radian":
-            return
-
-        self.ito(to_units)
 
     def __len__(self) -> int:
         return len(self._magnitude)

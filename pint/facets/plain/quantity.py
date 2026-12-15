@@ -15,6 +15,7 @@ import locale
 import numbers
 import operator
 from collections.abc import Callable, Iterable, Iterator, Sequence
+from contextlib import nullcontext
 from types import NotImplementedType
 from typing import (
     TYPE_CHECKING,
@@ -84,13 +85,13 @@ def ireduce_dimensions[X, **P, R: PlainQuantity | NotImplementedType](
         result = f(self, *args, **kwargs)
         try:
             if result._REGISTRY.autoconvert_to_preferred:
-                result.ito_preferred()
+                result._auto_convert(result.to_preferred, result.ito_preferred)
         except AttributeError:
             pass
 
         try:
             if result._REGISTRY.auto_reduce_dimensions:
-                result.ito_reduced_units()
+                result._auto_convert(result.to_reduced_units, result.ito_reduced_units)
         except AttributeError:
             pass
         return result
@@ -234,7 +235,7 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
             inst._magnitude = m
             inst._units = inst._REGISTRY.parse_units(u)._units
             if units:
-                inst.ito(units)
+                inst._auto_convert(inst.to, inst.ito, units)
             return inst
 
         units = inst._REGISTRY._into_units(units, target_class_name="PlainQuantity")
@@ -502,6 +503,24 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
 
         return self.dimensionless
 
+    @property
+    def _is_numpy_view(self) -> bool:
+        return (
+            HAS_NUMPY
+            and isinstance(self._magnitude, np.ndarray)
+            and self._magnitude.base is not None
+        )
+
+    def _auto_convert(self, convert, convert_inplace, *args) -> None:
+        """Convert automatically without rescaling a shared NumPy buffer."""
+        if self._is_numpy_view:
+            converted = convert(*args)
+            # Keep 0-D arrays writable even if NumPy produced a scalar.
+            self._magnitude = np.asanyarray(converted._magnitude)
+            self._units = converted._units
+        else:
+            convert_inplace(*args)
+
     def _convert_magnitude_not_inplace(self, other, *contexts, **ctx_kwargs):
         if contexts:
             with self._REGISTRY.context(*contexts, **ctx_kwargs):
@@ -543,6 +562,18 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
             else to_units_container(other, self._REGISTRY)
         )
 
+        if self._is_numpy_view and self._units != other:
+            with (
+                self._REGISTRY.context(*contexts, **ctx_kwargs)
+                if contexts
+                else nullcontext()
+            ):
+                if self.check(other):
+                    raise ValueError(
+                        "Cannot change the units of a NumPy view in place. "
+                        "Use to() to obtain a separate quantity."
+                    )
+
         self._magnitude = self._convert_magnitude(other, *contexts, **ctx_kwargs)
         self._units = other
 
@@ -581,10 +612,7 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
 
         _, other = self._REGISTRY._get_root_units(self._units)
 
-        self._magnitude = self._convert_magnitude(other)
-        self._units = other
-
-        return None
+        self.ito(other)
 
     def to_root_units(self) -> Self:
         """Return PlainQuantity rescaled to root units."""
@@ -607,10 +635,7 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
 
         _, other = self._REGISTRY._get_base_units(self._units, system=system)
 
-        self._magnitude = self._convert_magnitude(other)
-        self._units = other
-
-        return None
+        self.ito(other)
 
     def to_base_units(self, system: str | System | None = None) -> Self:
         """Return PlainQuantity rescaled to plain units.
@@ -689,7 +714,7 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
                 return self
             elif self.dimensionless:
                 # Ensure the magnitude matches the dimensionless value before doing the calculation (#54)
-                self.ito(self.UnitsContainer())
+                self._auto_convert(self.to, self.ito, self.UnitsContainer())
                 self._magnitude = op(self._magnitude, other_magnitude)
                 return self
             else:
@@ -1018,9 +1043,35 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
 
         return -self._add_sub(other, operator.sub)
 
+    def _imul_div(self, other, magnitude_op, units_op=None):
+        auto_convert = (
+            self._REGISTRY.auto_reduce_dimensions
+            or self._REGISTRY.autoconvert_to_preferred
+        )
+        if not (
+            auto_convert and self._is_numpy_view and self._magnitude.flags.writeable
+        ):
+            return self._imul_div_inplace(other, magnitude_op, units_op)
+
+        # The units after reduction determine whether the result can be written
+        # back to the view. Use the in-place operator on a copy to retain NumPy's
+        # casting and broadcasting rules without exposing an intermediate value.
+        result = copy.copy(self)._mul_div(other, magnitude_op, units_op)
+        if result is NotImplemented:
+            return NotImplemented
+        magnitude = np.asanyarray(result._magnitude)
+        if result._units == self._units:
+            self._magnitude[...] = magnitude.astype(
+                self._magnitude.dtype, casting="same_kind", copy=False
+            )
+        else:
+            self._magnitude = magnitude
+            self._units = result._units
+        return self
+
     @check_implemented
     @ireduce_dimensions
-    def _imul_div(
+    def _imul_div_inplace(
         self: PlainQuantity,
         other,
         magnitude_op: Callable[[Magnitude, Magnitude], Magnitude],
@@ -1087,14 +1138,17 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
         if not self._ok_for_muldiv(no_offset_units_self):
             raise OffsetUnitCalculusError(self._units, other._units)
         elif no_offset_units_self == len(self._units) == 1:
-            self.ito_root_units()
+            self._auto_convert(self.to_root_units, self.ito_root_units)
 
         no_offset_units_other = len(other._get_non_multiplicative_units())
 
         if not other._ok_for_muldiv(no_offset_units_other):
             raise OffsetUnitCalculusError(self._units, other._units)
         elif no_offset_units_other == len(other._units) == 1:
-            other.ito_root_units()
+            if other._is_numpy_view:
+                other = other.to_root_units()
+            else:
+                other.ito_root_units()
 
         magnitude = magnitude_op(self._magnitude, other._magnitude)
         units = units_op(self._units, other._units)
@@ -1511,7 +1565,7 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
         else:
             if not self._is_multiplicative:
                 if self._REGISTRY.autoconvert_offset_to_baseunit:
-                    self.ito_base_units()
+                    self._auto_convert(self.to_base_units, self.ito_base_units)
                 else:
                     raise OffsetUnitCalculusError(self._units)
 

@@ -520,6 +520,15 @@ class TestNumpyMathematicalFunctions(TestNumpyMethods):
             self.q.cumprod()
         helpers.assert_quantity_equal((self.q / self.ureg.m).cumprod(), [1, 2, 6, 24])
 
+    def test_cumprod_percent_view(self):
+        parent = self.Q_([10.0, 20.0, 30.0], "percent")
+        row = parent[1:]
+        expected = np.cumprod(row)
+        result = row.cumprod()
+        assert result.units == expected.units
+        np.testing.assert_allclose(result.magnitude, expected.magnitude)
+        np.testing.assert_array_equal(parent.magnitude, [10, 20, 30])
+
     def test_cumprod_numpy_func(self):
         with pytest.raises(DimensionalityError):
             np.cumprod(self.q)
@@ -1206,6 +1215,22 @@ class TestNumpyUnclassified(TestNumpyMethods):
             self.q.__getitem__((0, 10))
         helpers.assert_quantity_equal(self.q[0], [1, 2] * self.ureg.m)
         assert self.q[1, 1] == 4 * self.ureg.m
+
+    def test_ito_on_view(self):
+        parent = self.Q_(np.ones((2, 2)), "m")
+        row = parent[0]
+        with pytest.raises(ValueError, match=r"NumPy view.*to\(\)"):
+            row.ito("mm")
+        assert row.units == self.ureg.m
+        np.testing.assert_array_equal(parent.magnitude, np.ones((2, 2)))
+
+    def test_ito_on_zero_dimensional_view(self):
+        parent = self.Q_([2.0, 5.0], "m")
+        item = parent[:1].reshape(())
+        with pytest.raises(ValueError, match="NumPy view"):
+            item.ito("cm")
+        item[...] = 7 * self.ureg.m
+        np.testing.assert_array_equal(parent.magnitude, [7, 5])
 
     def test_setitem(self):
         with pytest.raises(TypeError):
