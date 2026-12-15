@@ -71,6 +71,17 @@ def test_unit_expression_undefined_name(sess_registry):
         sess_registry.Quantity(value=1, units="megaundefined")
 
 
+def test_ec_therm_is_105506_megajoules(sess_registry):
+    # Council Directive 80/181/EEC defines the EC therm as 105.506 MJ, which
+    # is not 1e5 Btu (105.5056 MJ with pint's Btu).
+    assert sess_registry.Quantity(1, "EC_therm").to("joule").magnitude == pytest.approx(
+        1.05506e8, rel=1e-15
+    )
+    assert sess_registry.Quantity(1, "therm").to("Btu").magnitude == pytest.approx(
+        1e5, rel=1e-15
+    )
+
+
 # TODO: do not subclass from QuantityTestCase
 class TestUnit(QuantityTestCase):
     def test_creation(self):
