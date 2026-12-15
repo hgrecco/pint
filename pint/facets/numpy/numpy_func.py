@@ -335,6 +335,10 @@ def implement_func(func_type, func_str, input_units=None, output_unit=None):
                 **kwargs,
                 "initial": convert_arg(kwargs["initial"], first_input_units),
             }
+        if input_units is None and _is_quantity(kwargs.get("mean")):
+            # The `mean` of std/var is subtracted from the data, so it needs the
+            # data's units.
+            kwargs = {**kwargs, "mean": kwargs["mean"].m_as(first_input_units)}
         if input_units == "all_consistent":
             # Match all input args/kwargs to same units
             stripped_args, stripped_kwargs = convert_to_consistent_units(
