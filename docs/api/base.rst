@@ -27,6 +27,24 @@ Most important classes
     :members:
     :inherited-members:
 
+Conversion paths
+----------------
+
+.. autoclass:: ConversionPath
+    :members:
+
+.. autoclass:: pint.conversion.ScaleStep
+    :members:
+
+.. autoclass:: pint.conversion.DefinitionTerm
+    :members:
+
+.. autoclass:: pint.conversion.ReferenceStep
+    :members:
+
+.. autoclass:: pint.conversion.ContextStep
+    :members:
+
 Exceptions and warnings
 -----------------------
 

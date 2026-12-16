@@ -1,0 +1,251 @@
+from decimal import Decimal
+from fractions import Fraction
+
+import pytest
+
+from pint import Context, ConversionPath, DimensionalityError, UndefinedUnitError
+from pint.conversion import (
+    ContextStep,
+    ReferenceStep,
+    ScaleStep,
+    _conversion_capture,
+    _ConversionCapture,
+)
+from pint.facets.plain import PlainRegistry
+
+
+def test_scale_path_with_cold_and_warm_cache(func_registry):
+    quantity = func_registry.Quantity(1, "ft")
+
+    converted, path = quantity.to_with_path("in")
+    again, warm_path = quantity.to_with_path("in")
+
+    assert converted == again == quantity.to("in")
+    assert converted.magnitude == 12
+    assert quantity.magnitude == 1
+    assert isinstance(path, ConversionPath)
+    assert path == warm_path
+    assert path.source_units == {"foot": 1}
+    assert path.target_units == {"inch": 1}
+    (step,) = path.steps
+    assert isinstance(step, ScaleStep)
+    assert step.factor == 12
+    assert [(term.unit, term.exponent) for term in step.definitions] == [
+        ("foot", 1),
+        ("yard", 1),
+        ("inch", -1),
+        ("yard", -1),
+    ]
+    assert str(path).splitlines()[0] == "foot → inch × 12.0"
+
+
+def test_compound_unit_definitions(func_registry):
+    ureg = func_registry
+    quantity = ureg.Quantity(60, "mi**2 / h")
+
+    converted, path = quantity.to_with_path(ureg.Unit("km**2 / min"))
+
+    assert converted == quantity.to("km**2 / min")
+    (step,) = path.steps
+    terms = {term.unit: term for term in step.definitions}
+    assert terms["yard"].exponent == 2
+    assert terms["kilometer"].scale == 1000
+    assert terms["kilometer"].exponent == -2
+    assert terms["hour"].exponent == -1
+
+
+def test_identity_and_dimensionless_paths(func_registry):
+    ureg = func_registry
+    quantity = ureg.Quantity(2, "meter")
+    converted, path = quantity.to_with_path("m")
+
+    assert converted == quantity
+    assert converted is not quantity
+    assert not path.steps
+
+    percent = ureg.Quantity(25, "percent")
+    converted, path = percent.to_with_path()
+
+    assert converted == percent.to()
+    assert path.target_units == {}
+    assert path.steps[0].factor == 0.01
+
+
+@pytest.mark.parametrize("magnitude", [Decimal("2.5"), Fraction(5, 2)])
+def test_scale_path_reports_the_coerced_factor(func_registry, magnitude):
+    quantity = func_registry.Quantity(magnitude, "foot")
+    converted, path = quantity.to_with_path("inch")
+
+    assert converted == quantity.to("inch")
+    assert isinstance(path.steps[0].factor, type(magnitude))
+
+
+def test_offset_path(func_registry):
+    quantity = func_registry.Quantity(0, "degC")
+    converted, path = quantity.to_with_path("degF")
+
+    assert converted == quantity.to("degF")
+    to_reference, scale, from_reference = path.steps
+    assert isinstance(to_reference, ReferenceStep)
+    assert to_reference.direction == "to_reference"
+    assert to_reference.target_units == {"kelvin": 1}
+    assert to_reference.converter.offset == 273.15
+    assert isinstance(scale, ScaleStep)
+    assert scale.factor == 1
+    assert isinstance(from_reference, ReferenceStep)
+    assert from_reference.direction == "from_reference"
+    assert from_reference.source_units == {"kelvin": 1}
+
+
+@pytest.mark.parametrize(
+    ("source", "target", "index", "direction"),
+    [("dBm", "mW", 0, "to_reference"), ("mW", "dBm", -1, "from_reference")],
+)
+def test_logarithmic_path(func_registry, source, target, index, direction):
+    quantity = func_registry.Quantity(10, source)
+    converted, path = quantity.to_with_path(target)
+
+    assert converted == quantity.to(target)
+    step = path.steps[index]
+    assert isinstance(step, ReferenceStep)
+    assert step.direction == direction
+    assert step.converter.logbase == 10
+
+
+def test_spectroscopy_path(func_registry):
+    quantity = func_registry.Quantity(540, "nm")
+    converted, path = quantity.to_with_path("eV", "spectroscopy", n=1.5)
+
+    assert converted == quantity.to("eV", "spectroscopy", n=1.5)
+    first, second, scale = path.steps
+    assert isinstance(first, ContextStep)
+    assert isinstance(second, ContextStep)
+    assert first.context_name == second.context_name == "spectroscopy"
+    assert first.target_dimensionality == second.source_dimensionality
+    assert first.target_units == second.source_units
+    assert second.target_units == scale.source_units
+
+
+def test_context_precedence_and_nested_conversion_scope(func_registry):
+    ureg = func_registry
+    calls = []
+    nested_paths = []
+
+    def length_to_time(registry, quantity, factor):
+        calls.append("winning")
+        length, nested_path = quantity.to_with_path("cm")
+        nested_paths.append(nested_path)
+        return registry.Quantity(length.m_as("m") * factor, "s")
+
+    def time_to_mass(registry, quantity, factor):
+        calls.append("next")
+        return registry.Quantity(quantity.m_as("s") * factor, "kg")
+
+    shadowed = Context("shadowed")
+    shadowed.add_transformation(
+        "[length]", "[time]", lambda *_: pytest.fail("shadowed")
+    )
+    winning = Context("winning")
+    winning.add_transformation("[length]", "[time]", length_to_time)
+    following = Context("next")
+    following.add_transformation("[time]", "[mass]", time_to_mass)
+    quantity = ureg.Quantity(2, "m")
+
+    with ureg.context(shadowed, winning, following):
+        converted, path = quantity.to_with_path("g", factor=3)
+
+    assert converted == ureg.Quantity(18_000, "g")
+    assert calls == ["winning", "next"]
+    assert [step.context_name for step in path.steps[:2]] == calls
+    assert isinstance(path.steps[2], ScaleStep)
+    assert len(path.steps) == 3
+    (nested,) = nested_paths
+    assert len(nested.steps) == 1
+    assert nested.steps[0].factor == 100
+
+
+def test_active_context_unit_definitions(func_registry):
+    quantity = func_registry.Quantity(1, "pound")
+    baseline = quantity.to("kg")
+    context = Context("recipe")
+    context.redefine("pound = 0.5 * kilogram")
+
+    converted, path = quantity.to_with_path("kg", context)
+
+    assert converted == quantity.to("kg", context)
+    assert quantity.to("kg") == baseline
+    (step,) = path.steps
+    assert step.factor == 0.5
+    assert step.definitions[0].unit == "pound"
+    assert step.definitions[0].scale == 0.5
+
+
+@pytest.mark.parametrize(
+    ("source", "target", "error"),
+    [
+        ("meter", "second", DimensionalityError),
+        ("degC", "delta_degF", DimensionalityError),
+        ("meter", "unknown_test_unit", UndefinedUnitError),
+    ],
+)
+def test_path_preserves_conversion_errors(func_registry, source, target, error):
+    quantity = func_registry.Quantity(1, source)
+    with pytest.raises(error) as expected:
+        quantity.to(target)
+    with pytest.raises(error) as actual:
+        quantity.to_with_path(target)
+    assert str(actual.value) == str(expected.value)
+
+
+def test_failed_context_does_not_leak_capture(func_registry):
+    def fail(*args):
+        raise ValueError("callback failed")
+
+    context = Context("failing")
+    context.add_transformation("[length]", "[time]", fail)
+    quantity = func_registry.Quantity(1, "m")
+
+    with pytest.raises(ValueError, match="callback failed"):
+        quantity.to_with_path("s", context)
+    with pytest.raises(DimensionalityError):
+        quantity.to_with_path("s")
+
+    converted, path = quantity.to_with_path("cm")
+    assert converted == quantity.to("cm")
+    (step,) = path.steps
+    assert step.factor == 100
+
+
+def test_capture_exit_restores_enclosing_capture():
+    with _ConversionCapture() as outer:
+        assert _conversion_capture.get() is outer
+        with _ConversionCapture() as inner:
+            assert _conversion_capture.get() is inner
+        assert _conversion_capture.get() is outer
+        with pytest.raises(ValueError, match="conversion failed"):
+            with _ConversionCapture() as failing:
+                assert _conversion_capture.get() is failing
+                raise ValueError("conversion failed")
+        assert _conversion_capture.get() is outer
+    assert _conversion_capture.get() is None
+
+
+def test_trace_on_plain_registry():
+    ureg = PlainRegistry(None)
+    ureg.define("meter = [length]")
+    ureg.define("test_span = 3 * meter")
+
+    converted, path = ureg.Quantity(2, "test_span").to_with_path("meter")
+
+    assert converted.magnitude == 6
+    assert path.steps[0].factor == 3
+
+
+def test_trace_numpy_conversion_is_out_of_place(func_registry):
+    np = pytest.importorskip("numpy")
+    quantity = func_registry.Quantity(np.array([0.0, 100.0]), "degC")
+
+    converted, _ = quantity.to_with_path("degF")
+
+    np.testing.assert_array_equal(converted.magnitude, quantity.to("degF").magnitude)
+    np.testing.assert_array_equal(quantity.magnitude, [0.0, 100.0])

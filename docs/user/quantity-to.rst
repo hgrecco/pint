@@ -7,8 +7,9 @@ Pint quantities provide several methods for converting to different units. This 
 covers all ``to_*`` and ``ito_*`` methods available on a :class:`Quantity
 <pint.quantity.Quantity>`.
 
-The ``ito_*`` variants perform the conversion **in place** (modifying the quantity),
-while the ``to_*`` variants return a **new** quantity and can be chained.
+The ``ito_*`` variants perform the conversion **in place** (modifying the quantity).
+The ``to_*`` variants produce a **new** quantity. ``to_with_path()`` returns that
+quantity together with its conversion steps.
 
 Setup used throughout this page:
 
@@ -17,6 +18,27 @@ Setup used throughout this page:
    >>> import pint
    >>> ureg = pint.UnitRegistry()
    >>> Q_ = ureg.Quantity
+
+
+Inspecting a Conversion
+-----------------------
+
+Pass the same destination and context arguments as you would to ``.to()``.
+
+.. doctest::
+
+   >>> distance, path = Q_(1, "foot").to_with_path("inch")
+   >>> distance.magnitude
+   12.0
+   >>> path.steps[0].factor
+   12.0
+   >>> str(path).splitlines()[0]
+   'foot → inch × 12.0'
+
+``print(path)`` also shows the unit definitions behind the factor. The
+:class:`~pint.ConversionPath` holds the steps in execution order, including
+offset or logarithmic converters and each selected context transformation.
+Conversions to identical units have an empty path.
 
 
 Summary Table

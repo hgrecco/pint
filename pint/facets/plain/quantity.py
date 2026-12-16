@@ -36,6 +36,7 @@ from ...compat import (
     np,
     zero_or_nan,
 )
+from ...conversion import ConversionPath
 from ...errors import DimensionalityError, OffsetUnitCalculusError, PintTypeError
 from ...util import (
     PrettyIPython,
@@ -503,11 +504,23 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
         return self.dimensionless
 
     def _convert_magnitude_not_inplace(self, other, *contexts, **ctx_kwargs):
+        convert = self._REGISTRY.convert
+        if contexts:
+            return self._convert_magnitude_using(convert, other, contexts, ctx_kwargs)
+        return convert(self._magnitude, self._units, other, **ctx_kwargs)
+
+    def _convert_magnitude_using[T](
+        self,
+        convert: Callable[..., T],
+        other: UnitsContainer,
+        contexts: tuple[str | Context, ...],
+        ctx_kwargs: dict[str, Any],
+    ) -> T:
         if contexts:
             with self._REGISTRY.context(*contexts, **ctx_kwargs):
-                return self._REGISTRY.convert(self._magnitude, self._units, other)
+                return convert(self._magnitude, self._units, other)
 
-        return self._REGISTRY.convert(self._magnitude, self._units, other, **ctx_kwargs)
+        return convert(self._magnitude, self._units, other, **ctx_kwargs)
 
     def _convert_magnitude(self, other, *contexts, **ctx_kwargs):
         if contexts:
@@ -575,6 +588,27 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
         magnitude = self._convert_magnitude_not_inplace(other, *contexts, **ctx_kwargs)
 
         return self.__class__(magnitude, other)
+
+    def to_with_path(
+        self,
+        other: QuantityOrUnitLike | None = None,
+        *contexts: str | Context,
+        **ctx_kwargs: Any,
+    ) -> tuple[Self, ConversionPath]:
+        """Return a converted quantity and the steps used to convert it.
+
+        The destination and context arguments work as in :meth:`to`. A
+        conversion between identical units has an empty path.
+        """
+        other = (
+            self.UnitsContainer({})
+            if other is None
+            else to_units_container(other, self._REGISTRY)
+        )
+        magnitude, path = self._convert_magnitude_using(
+            self._REGISTRY._convert_with_path, other, contexts, ctx_kwargs
+        )
+        return self.__class__(magnitude, other), path
 
     def ito_root_units(self) -> None:
         """Return PlainQuantity rescaled to root units."""

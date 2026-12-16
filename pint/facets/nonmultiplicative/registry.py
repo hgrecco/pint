@@ -11,6 +11,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from ...compat import TypeAlias
+from ...conversion import (
+    ReferenceStep,
+    _conversion_capture,
+    _without_conversion_capture,
+)
 from ...errors import DimensionalityError, UndefinedUnitError
 from ...util import UnitsContainer, logger
 from ..plain import GenericPlainRegistry, UnitDefinition
@@ -270,16 +275,30 @@ class GenericNonMultiplicativeRegistry[QuantityT: Quantity, UnitT: Unit](
         if src_dim != dst_dim:
             raise DimensionalityError(src, dst, src_dim, dst_dim)
 
+        capture = _conversion_capture.get()
+
         # clean src from offset units by converting to reference
         if src_offset_unit:
             if any(u.startswith("delta_") for u in dst):
                 raise DimensionalityError(src, dst)
-            value = self._units[src_offset_unit].converter.to_reference(value, inplace)
-            src = src.remove([src_offset_unit])
+            converter = self._units[src_offset_unit].converter
+            if capture is None:
+                value = converter.to_reference(value, inplace)
+            else:
+                with _without_conversion_capture():
+                    value = converter.to_reference(value, inplace)
             # Add reference unit for multiplicative section
-            src = self._add_ref_of_log_or_offset_unit(src_offset_unit, src)
+            reference = self._add_ref_of_log_or_offset_unit(
+                src_offset_unit, src.remove([src_offset_unit])
+            )
+            if capture is not None:
+                capture.steps.append(
+                    ReferenceStep(src, reference, "to_reference", converter)
+                )
+            src = reference
 
         # clean dst units from offset units
+        destination = dst
         if dst_offset_unit:
             if any(u.startswith("delta_") for u in src):
                 raise DimensionalityError(src, dst)
@@ -292,9 +311,15 @@ class GenericNonMultiplicativeRegistry[QuantityT: Quantity, UnitT: Unit](
 
         # Finally convert to offset units specified in destination
         if dst_offset_unit:
-            value = self._units[dst_offset_unit].converter.from_reference(
-                value, inplace
-            )
+            converter = self._units[dst_offset_unit].converter
+            if capture is None:
+                value = converter.from_reference(value, inplace)
+            else:
+                with _without_conversion_capture():
+                    value = converter.from_reference(value, inplace)
+                capture.steps.append(
+                    ReferenceStep(dst, destination, "from_reference", converter)
+                )
 
         return value
 

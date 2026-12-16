@@ -64,6 +64,14 @@ from ..._typing import (
     UnitLike,
 )
 from ...compat import coerce_scalar, is_ndarray_or_duck
+from ...conversion import (
+    ConversionPath,
+    DefinitionTerm,
+    ScaleStep,
+    _conversion_capture,
+    _ConversionCapture,
+    _without_conversion_capture,
+)
 from ...errors import (
     DimensionalityError,
     OffsetUnitCalculusError,
@@ -1030,12 +1038,7 @@ class GenericPlainRegistry[QuantityT: PlainQuantity, UnitT: PlainUnit](
         accumulators None keeps the scalar prefactor not associated with a specific unit.
 
         """
-        for key in ref:
-            exp2 = exp * ref[key]
-            key = self.get_name(key)
-            if key == "":
-                continue
-            reg = self._units[key]
+        for key, reg, exp2 in self._iter_root_unit_definitions(ref, exp):
             if reg.is_base:
                 accumulators[key] += exp2
             else:
@@ -1055,10 +1058,21 @@ class GenericPlainRegistry[QuantityT: PlainQuantity, UnitT: PlainUnit](
                     fraction["numerator"][scale_key] = (
                         fraction["numerator"].get(scale_key, 0) + exp2
                     )
-                if reg.reference is not None:
-                    self._get_root_units_recurse(
-                        reg.reference, exp2, accumulators, fraction
-                    )
+
+    def _iter_root_unit_definitions(
+        self, units: UnitsContainer, exponent: Scalar = 1
+    ) -> Iterator[tuple[str, UnitDefinition, Scalar]]:
+        for unit, power in units.items():
+            name = self.get_name(unit)
+            if not name:
+                continue
+            definition = self._units[name]
+            effective_exponent = exponent * power
+            yield name, definition, effective_exponent
+            if not definition.is_base and definition.reference is not None:
+                yield from self._iter_root_unit_definitions(
+                    definition.reference, effective_exponent
+                )
 
     def get_compatible_units(self, input_units: QuantityOrUnitLike) -> frozenset[UnitT]:
         """ """
@@ -1147,7 +1161,28 @@ class GenericPlainRegistry[QuantityT: PlainQuantity, UnitT: PlainUnit](
         if src == dst:
             return value
 
+        capture = _conversion_capture.get()
+        if capture is not None:
+            if capture.started:
+                with _without_conversion_capture():
+                    return self._convert(value, src, dst, inplace, **ctx_kwargs)
+            capture.started = True
         return self._convert(value, src, dst, inplace, **ctx_kwargs)
+
+    def _convert_with_path[T](
+        self,
+        value: T,
+        src: UnitsContainer,
+        dst: UnitsContainer,
+        inplace: bool = False,
+        **ctx_kwargs,
+    ) -> tuple[T, ConversionPath]:
+        if inplace:
+            raise TypeError("to_with_path only supports out-of-place conversions.")
+
+        with _ConversionCapture() as capture:
+            converted = self.convert(value, src, dst, **ctx_kwargs)
+        return converted, ConversionPath(src, dst, tuple(capture.steps))
 
     def _convert[T](
         self,
@@ -1186,6 +1221,19 @@ class GenericPlainRegistry[QuantityT: PlainQuantity, UnitT: PlainUnit](
 
         # Decimal/Fraction magnitudes can't mix with float — coerce to match.
         factor = coerce_scalar(value, factor)
+
+        capture = _conversion_capture.get()
+        if capture is not None:
+            definitions = tuple(
+                DefinitionTerm(
+                    name, definition.reference, definition.converter.scale, exp
+                )
+                for name, definition, exp in self._iter_root_unit_definitions(src / dst)
+                if not definition.is_base
+            )
+            capture.steps.append(ScaleStep(src, dst, factor, definitions))
+            with _without_conversion_capture():
+                return value * factor
 
         if inplace:
             value *= factor
