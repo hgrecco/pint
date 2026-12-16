@@ -1,4 +1,4 @@
-"""Structured steps of a quantity conversion and their text rendering."""
+"""Structured steps of a quantity conversion."""
 
 from __future__ import annotations
 
@@ -73,33 +73,6 @@ class ConversionPath:
     source_units: UnitsContainer
     target_units: UnitsContainer
     steps: tuple[ConversionStep, ...]
-
-    def __str__(self) -> str:
-        if not self.steps:
-            return f"{self.source_units} → {self.target_units} (same units)"
-
-        lines = []
-        for step in self.steps:
-            route = f"{step.source_units} → {step.target_units}"
-            if isinstance(step, ScaleStep):
-                lines.append(f"{route} × {step.factor}")
-                if step.definitions:
-                    lines.append("  Current unit definitions")
-                    for term in step.definitions:
-                        lines.append(
-                            f"    {term.unit} = {term.scale} × {term.reference_units} "
-                            f"(exponent {term.exponent})"
-                        )
-            elif isinstance(step, ReferenceStep):
-                direction = step.direction.replace("_", " ")
-                lines.append(f"{route} ({direction} using {step.converter!r})")
-            else:
-                name = step.context_name or "unnamed"
-                dimensions = (
-                    f"{step.source_dimensionality} → {step.target_dimensionality}"
-                )
-                lines.append(f"{route} (context {name}, {dimensions})")
-        return "\n".join(lines)
 
 
 @dataclass(slots=True, eq=False)

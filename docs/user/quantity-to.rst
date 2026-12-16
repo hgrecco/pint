@@ -30,15 +30,16 @@ Pass the same destination and context arguments as you would to ``.to()``.
    >>> distance, path = Q_(1, "foot").to_with_path("inch")
    >>> distance.magnitude
    12.0
-   >>> path.steps[0].factor
+   >>> (step,) = path.steps
+   >>> step.factor
    12.0
-   >>> str(path).splitlines()[0]
-   'foot → inch × 12.0'
+   >>> step.definitions[0].unit, dict(step.definitions[0].reference_units)
+   ('foot', {'yard': 1})
 
-``print(path)`` also shows the unit definitions behind the factor. The
-:class:`~pint.ConversionPath` holds the steps in execution order, including
-offset or logarithmic converters and each selected context transformation.
-Conversions to identical units have an empty path.
+Inspect ``path.steps`` to see the operations in execution order. A
+:class:`~pint.ConversionPath` can include scale factors and their unit
+definitions, offset or logarithmic converters, and context transformations.
+Conversions to identical units have an empty ``steps`` tuple.
 
 
 Summary Table

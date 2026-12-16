@@ -29,14 +29,16 @@ def test_scale_path_with_cold_and_warm_cache(func_registry):
     assert path.target_units == {"inch": 1}
     (step,) = path.steps
     assert isinstance(step, ScaleStep)
+    assert step.source_units == path.source_units
+    assert step.target_units == path.target_units
     assert step.factor == 12
+    assert step.definitions[0].reference_units == {"yard": 1}
     assert [(term.unit, term.exponent) for term in step.definitions] == [
         ("foot", 1),
         ("yard", 1),
         ("inch", -1),
         ("yard", -1),
     ]
-    assert str(path).splitlines()[0] == "foot → inch × 12.0"
 
 
 def test_compound_unit_definitions(sess_registry):
