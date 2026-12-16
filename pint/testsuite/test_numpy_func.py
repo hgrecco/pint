@@ -170,6 +170,45 @@ class TestNumPyFuncUtils(TestNumpyMethods):
             with pytest.raises(OffsetUnitCalculusError):
                 np.array(2) / temperature
 
+    def test_muldiv_offset_array_protocol_autoconvert(self):
+        # With autoconvert_offset_to_baseunit, np.multiply and np.divide (also
+        # reached through `ndarray / quantity`) must convert like the operators.
+        with ExitStack() as stack:
+            stack.callback(
+                setattr,
+                self.ureg,
+                "autoconvert_offset_to_baseunit",
+                self.ureg.autoconvert_offset_to_baseunit,
+            )
+            self.ureg.autoconvert_offset_to_baseunit = True
+            t = self.Q_(np.array([10.0, 20.0]), "degC")
+            f = self.Q_(np.array([50.0, 68.0]), "degF")
+            z = self.Q_(np.array([1.0, 2.0]), "m")
+            n = np.array([2.0, 2.0])
+
+            for result, expected in (
+                (np.multiply(t, z), t * z),
+                (np.multiply(z, t), z * t),
+                (np.multiply(t, f), t * f),
+                (np.divide(t, z), t / z),
+                (np.divide(z, t), z / t),
+                (np.divide(t, f), t / f),
+                (np.divide(2.0, t), 2.0 / t),
+                (n / t, 2.0 / t),
+                (np.float64(2.0) / t[0], 2.0 / t[0]),
+                # number * offset unit keeps the offset unit
+                (np.multiply(t, n), t * n),
+            ):
+                assert result.units == expected.units
+                helpers.assert_quantity_almost_equal(result, expected)
+
+            helpers.assert_quantity_almost_equal(
+                np.divide(1.0, t), self.Q_([1 / 283.15, 1 / 293.15], "1/K")
+            )
+            helpers.assert_quantity_almost_equal(
+                np.multiply(t, z), self.Q_([283.15, 586.3], "K*m")
+            )
+
     def test_op_output_unit_delta(self):
         assert get_op_output_unit("delta", self.ureg.m) == self.ureg.m
         assert get_op_output_unit("delta", self.ureg.degC) == self.ureg.delta_degC

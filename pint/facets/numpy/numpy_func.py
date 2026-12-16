@@ -148,6 +148,30 @@ def _validated_muldiv_unit(unit):
     return quantity.units
 
 
+def _offset_to_root_for_muldiv(func_str, x1, x2):
+    """Convert offset quantities to root units before np.multiply/np.divide,
+    following ``PlainQuantity._mul_div`` and ``__rtruediv__`` when
+    ``autoconvert_offset_to_baseunit`` is set: a quantity with a single offset unit
+    is converted when multiplied by another quantity or used as a divisor, while
+    ``number * degC`` keeps its unit.
+    """
+
+    def convert(q):
+        if not (_is_quantity(q) and q._REGISTRY.autoconvert_offset_to_baseunit):
+            return q
+        offset_units = q._get_non_multiplicative_units()
+        if len(offset_units) == len(q._units) == 1 and q._units[offset_units[0]] == 1:
+            return q.to_root_units()
+        return q
+
+    if func_str == "multiply":
+        if _is_quantity(x1) and _is_quantity(x2):
+            return convert(x1), convert(x2)
+    elif _is_quantity(x2):
+        return (convert(x1) if _is_quantity(x1) else x1), convert(x2)
+    return x1, x2
+
+
 def get_op_output_unit(unit_op, first_input_units, all_args=None, size=None):
     """Determine resulting unit from given operation.
 
@@ -327,6 +351,9 @@ def implement_func(func_type, func_str, input_units=None, output_unit=None):
             # Like the % and // operators, express the divisor in the units of the
             # dividend, otherwise e.g. np.mod(7 m, 200 cm) computes 7 % 200.
             args = (args[0], args[1].to(args[0].units), *args[2:])
+
+        if func_str in ["multiply", "true_divide", "divide"] and len(args) >= 2:
+            args = (*_offset_to_root_for_muldiv(func_str, args[0], args[1]), *args[2:])
 
         first_input_units = _get_first_input_units(args, kwargs)
         if input_units is None and kwargs.get("initial") is not None:
