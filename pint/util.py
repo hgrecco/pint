@@ -884,10 +884,15 @@ class ParserHelper(UnitsContainer):
     __rmul__ = __mul__
 
     def __pow__(self, other):
+        if isinstance(other, ParserHelper):
+            raise DefinitionSyntaxError("Cannot use a unit as an exponent")
         d = self._d.copy()
         for key in self._d:
             d[key] *= other
         return self.__class__(self.scale**other, d, non_int_type=self._non_int_type)
+
+    def __rpow__(self, other):
+        raise DefinitionSyntaxError("Cannot use a unit as an exponent")
 
     def __truediv__(self, other):
         if isinstance(other, str):

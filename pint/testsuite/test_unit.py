@@ -26,6 +26,19 @@ from .helpers import internal
 @pytest.mark.parametrize("constructor", ["parse_units", "Unit", "Quantity"])
 @pytest.mark.parametrize(
     "expression",
+    ["meter ** foo", "meter ** meter", "meter ^ (second)", "2 ** meter"],
+)
+def test_unit_expression_unit_exponent(sess_registry, constructor, expression):
+    with pytest.raises(errors.DefinitionSyntaxError, match="exponent"):
+        if constructor == "Quantity":
+            sess_registry.Quantity(value=1, units=expression)
+        else:
+            getattr(sess_registry, constructor)(expression)
+
+
+@pytest.mark.parametrize("constructor", ["parse_units", "Unit", "Quantity"])
+@pytest.mark.parametrize(
+    "expression",
     [
         "kilo-watt",
         "meter-second",
