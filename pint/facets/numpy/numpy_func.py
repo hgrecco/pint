@@ -909,22 +909,15 @@ def _base_unit_if_needed(a):
 @implements("trapezoid", "function")
 def _trapz(y, x=None, dx=1.0, **kwargs):
     trapezoid = np.trapezoid
+    y, spacing = _dimensionless_if_needed(y, x if x is not None else dx)
     y = _base_unit_if_needed(y)
-    units = y.units
+    spacing = _base_unit_if_needed(spacing)
     if x is not None:
-        if hasattr(x, "units"):
-            x = _base_unit_if_needed(x)
-            units *= x.units
-            x = x._magnitude
-        ret = trapezoid(y._magnitude, x, **kwargs)
+        ret = trapezoid(y._magnitude, x=spacing._magnitude, **kwargs)
     else:
-        if hasattr(dx, "units"):
-            dx = _base_unit_if_needed(dx)
-            units *= dx.units
-            dx = dx._magnitude
-        ret = trapezoid(y._magnitude, dx=dx, **kwargs)
+        ret = trapezoid(y._magnitude, dx=spacing._magnitude, **kwargs)
 
-    return y.units._REGISTRY.Quantity(ret, units)
+    return y.units._REGISTRY.Quantity(ret, y.units * spacing.units)
 
 
 @implements("correlate", "function")
