@@ -18,6 +18,7 @@ Most important classes
 .. autoclass:: Quantity
     :members:
     :inherited-members:
+    :exclude-members: to_with_path
 
 .. autoclass:: Unit
     :members:
@@ -26,24 +27,38 @@ Most important classes
 .. autoclass:: Measurement
     :members:
     :inherited-members:
+    :exclude-members: to_with_path
 
 Conversion paths
 ----------------
 
-.. autoclass:: ConversionPath
-    :members:
+.. automethod:: Quantity.to_with_path(other=None, *contexts, **ctx_kwargs)
 
-.. autoclass:: pint.conversion.ScaleStep
-    :members:
+.. autoclass:: ConversionPath(source_units, target_units, steps)
 
-.. autoclass:: pint.conversion.DefinitionTerm
-    :members:
+    ``source_units`` and ``target_units`` are the units at the start and end of
+    the conversion. ``steps`` is an ordered tuple of scale, reference, and
+    context steps.
 
-.. autoclass:: pint.conversion.ReferenceStep
-    :members:
+.. autoclass:: pint.conversion.ScaleStep(source_units, target_units, factor, definitions)
 
-.. autoclass:: pint.conversion.ContextStep
-    :members:
+    ``factor`` is the multiplier Pint applied to the magnitude. ``definitions``
+    contains the :class:`~pint.conversion.DefinitionTerm` entries for the unit ratio.
+
+.. autoclass:: pint.conversion.DefinitionTerm(unit, reference_units, scale, exponent)
+
+    ``scale`` expresses the unit in terms of its ``reference_units``. A
+    negative ``exponent`` places the term in the denominator of the ratio.
+
+.. autoclass:: pint.conversion.ReferenceStep(source_units, target_units, direction, converter)
+
+    ``direction`` is either ``to_reference`` or ``from_reference``. ``converter``
+    is the Pint converter used for that operation.
+
+.. autoclass:: pint.conversion.ContextStep(source_units, target_units, source_dimensionality, target_dimensionality, context_name)
+
+    ``context_name`` is the name of the selected context, or ``None`` for an
+    unnamed context. The dimensionalities describe the selected transformation.
 
 Exceptions and warnings
 -----------------------
