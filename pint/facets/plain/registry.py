@@ -1178,7 +1178,7 @@ class GenericPlainRegistry[QuantityT: PlainQuantity, UnitT: PlainUnit](
         **ctx_kwargs,
     ) -> tuple[T, ConversionPath]:
         if inplace:
-            raise TypeError("to_with_path only supports out-of-place conversions.")
+            raise TypeError("steps_to only supports out-of-place conversions.")
 
         with _ConversionCapture() as capture:
             converted = self.convert(value, src, dst, **ctx_kwargs)

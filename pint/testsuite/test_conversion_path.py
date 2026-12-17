@@ -17,8 +17,8 @@ from pint.facets.plain import PlainRegistry
 def test_scale_path_with_cold_and_warm_cache(func_registry):
     quantity = func_registry.Quantity(1, "ft")
 
-    converted, path = quantity.to_with_path("in")
-    again, warm_path = quantity.to_with_path("in")
+    converted, path = quantity.steps_to("in")
+    again, warm_path = quantity.steps_to("in")
 
     assert converted == again == quantity.to("in")
     assert converted.magnitude == 12
@@ -45,7 +45,7 @@ def test_compound_unit_definitions(sess_registry):
     ureg = sess_registry
     quantity = ureg.Quantity(60, "mi**2 / h")
 
-    converted, path = quantity.to_with_path(ureg.Unit("km**2 / min"))
+    converted, path = quantity.steps_to(ureg.Unit("km**2 / min"))
 
     assert converted == quantity.to("km**2 / min")
     (step,) = path.steps
@@ -59,14 +59,14 @@ def test_compound_unit_definitions(sess_registry):
 def test_identity_and_dimensionless_paths(sess_registry):
     ureg = sess_registry
     quantity = ureg.Quantity(2, "meter")
-    converted, path = quantity.to_with_path("m")
+    converted, path = quantity.steps_to("m")
 
     assert converted == quantity
     assert converted is not quantity
     assert not path.steps
 
     percent = ureg.Quantity(25, "percent")
-    converted, path = percent.to_with_path()
+    converted, path = percent.steps_to()
 
     assert converted == percent.to()
     assert path.target_units == {}
@@ -76,7 +76,7 @@ def test_identity_and_dimensionless_paths(sess_registry):
 @pytest.mark.parametrize("magnitude", [Decimal("2.5"), Fraction(5, 2)])
 def test_scale_path_reports_the_coerced_factor(sess_registry, magnitude):
     quantity = sess_registry.Quantity(magnitude, "foot")
-    converted, path = quantity.to_with_path("inch")
+    converted, path = quantity.steps_to("inch")
 
     assert converted == quantity.to("inch")
     assert isinstance(path.steps[0].factor, type(magnitude))
@@ -84,7 +84,7 @@ def test_scale_path_reports_the_coerced_factor(sess_registry, magnitude):
 
 def test_offset_path(sess_registry):
     quantity = sess_registry.Quantity(0, "degC")
-    converted, path = quantity.to_with_path("degF")
+    converted, path = quantity.steps_to("degF")
 
     assert converted == quantity.to("degF")
     to_reference, scale, from_reference = path.steps
@@ -105,7 +105,7 @@ def test_offset_path(sess_registry):
 )
 def test_logarithmic_path(sess_registry, source, target, index, direction):
     quantity = sess_registry.Quantity(10, source)
-    converted, path = quantity.to_with_path(target)
+    converted, path = quantity.steps_to(target)
 
     assert converted == quantity.to(target)
     step = path.steps[index]
@@ -116,7 +116,7 @@ def test_logarithmic_path(sess_registry, source, target, index, direction):
 
 def test_spectroscopy_path(sess_registry):
     quantity = sess_registry.Quantity(540, "nm")
-    converted, path = quantity.to_with_path("eV", "spectroscopy", n=1.5)
+    converted, path = quantity.steps_to("eV", "spectroscopy", n=1.5)
 
     assert converted == quantity.to("eV", "spectroscopy", n=1.5)
     first, second, scale = path.steps
@@ -135,7 +135,7 @@ def test_context_precedence_and_nested_conversion_scope(func_registry):
 
     def length_to_time(registry, quantity, factor):
         calls.append("winning")
-        length, nested_path = quantity.to_with_path("cm")
+        length, nested_path = quantity.steps_to("cm")
         nested_paths.append(nested_path)
         return registry.Quantity(length.m_as("m") * factor, "s")
 
@@ -154,7 +154,7 @@ def test_context_precedence_and_nested_conversion_scope(func_registry):
     quantity = ureg.Quantity(2, "m")
 
     with ureg.context(shadowed, winning, following):
-        converted, path = quantity.to_with_path("g", factor=3)
+        converted, path = quantity.steps_to("g", factor=3)
 
     assert converted == ureg.Quantity(18_000, "g")
     assert calls == ["winning", "next"]
@@ -172,7 +172,7 @@ def test_active_context_unit_definitions(func_registry):
     context = Context("recipe")
     context.redefine("pound = 0.5 * kilogram")
 
-    converted, path = quantity.to_with_path("kg", context)
+    converted, path = quantity.steps_to("kg", context)
 
     assert converted == quantity.to("kg", context)
     assert quantity.to("kg") == baseline
@@ -195,7 +195,7 @@ def test_path_preserves_conversion_errors(sess_registry, source, target, error):
     with pytest.raises(error) as expected:
         quantity.to(target)
     with pytest.raises(error) as actual:
-        quantity.to_with_path(target)
+        quantity.steps_to(target)
     assert str(actual.value) == str(expected.value)
 
 
@@ -208,11 +208,11 @@ def test_failed_context_does_not_leak_capture(func_registry):
     quantity = func_registry.Quantity(1, "m")
 
     with pytest.raises(ValueError, match="callback failed"):
-        quantity.to_with_path("s", context)
+        quantity.steps_to("s", context)
     with pytest.raises(DimensionalityError):
-        quantity.to_with_path("s")
+        quantity.steps_to("s")
 
-    converted, path = quantity.to_with_path("cm")
+    converted, path = quantity.steps_to("cm")
     assert converted == quantity.to("cm")
     (step,) = path.steps
     assert step.factor == 100
@@ -237,7 +237,7 @@ def test_trace_on_plain_registry():
     ureg.define("meter = [length]")
     ureg.define("test_span = 3 * meter")
 
-    converted, path = ureg.Quantity(2, "test_span").to_with_path("meter")
+    converted, path = ureg.Quantity(2, "test_span").steps_to("meter")
 
     assert converted.magnitude == 6
     assert path.steps[0].factor == 3
@@ -247,7 +247,7 @@ def test_trace_numpy_conversion_is_out_of_place(sess_registry):
     np = pytest.importorskip("numpy")
     quantity = sess_registry.Quantity(np.array([0.0, 100.0]), "degC")
 
-    converted, _ = quantity.to_with_path("degF")
+    converted, _ = quantity.steps_to("degF")
 
     np.testing.assert_array_equal(converted.magnitude, quantity.to("degF").magnitude)
     np.testing.assert_array_equal(quantity.magnitude, [0.0, 100.0])

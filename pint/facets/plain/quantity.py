@@ -589,7 +589,7 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
 
         return self.__class__(magnitude, other)
 
-    def to_with_path(
+    def steps_to(
         self,
         other: QuantityOrUnitLike | None = None,
         *contexts: str | Context,

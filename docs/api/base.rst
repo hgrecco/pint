@@ -18,7 +18,7 @@ Most important classes
 .. autoclass:: Quantity
     :members:
     :inherited-members:
-    :exclude-members: to_with_path
+    :exclude-members: steps_to
 
 .. autoclass:: Unit
     :members:
@@ -27,12 +27,12 @@ Most important classes
 .. autoclass:: Measurement
     :members:
     :inherited-members:
-    :exclude-members: to_with_path
+    :exclude-members: steps_to
 
 Conversion paths
 ----------------
 
-.. automethod:: Quantity.to_with_path(other=None, *contexts, **ctx_kwargs)
+.. automethod:: Quantity.steps_to(other=None, *contexts, **ctx_kwargs)
 
 .. autoclass:: ConversionPath(source_units, target_units, steps)
 

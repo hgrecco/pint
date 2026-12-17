@@ -4,11 +4,11 @@ Unit Conversion Methods
 =======================
 
 Pint quantities provide several methods for converting to different units. This page
-covers all ``to_*`` and ``ito_*`` methods available on a :class:`Quantity
-<pint.quantity.Quantity>`.
+covers the ``to_*`` and ``ito_*`` methods on :class:`~pint.Quantity`, along with
+:meth:`~pint.Quantity.steps_to` for inspecting a conversion.
 
 The ``ito_*`` variants perform the conversion **in place** (modifying the quantity).
-The ``to_*`` variants produce a **new** quantity. ``to_with_path()`` returns that
+The ``to_*`` variants produce a **new** quantity. ``steps_to()`` returns that
 quantity together with its conversion steps.
 
 Setup used throughout this page:
@@ -27,7 +27,7 @@ Pass the same destination and context arguments as you would to ``.to()``.
 
 .. doctest::
 
-   >>> distance, path = Q_(1, "foot").to_with_path("inch")
+   >>> distance, path = Q_(1, "foot").steps_to("inch")
    >>> distance.magnitude
    12.0
    >>> (step,) = path.steps
