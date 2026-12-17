@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import locale
+
 import pytest
 
+from pint import UnitRegistry
 from pint import formatting as fmt
 from pint.delegates.formatter._format_helpers import formatter, join_u
 from pint.formatting import formatter as pf_formatter
@@ -88,3 +91,42 @@ class TestFormatter:
             pf_formatter(dict(meter=-1, second=-2).items(), single_denominator=True)
             == "1 / (meter * second ** 2)"
         )
+
+
+@pytest.fixture
+def numeric_locale():
+    # A locale with a decimal comma if available, otherwise one that at least
+    # groups thousands (en_US: 1000 -> "1,000").
+    original = locale.setlocale(locale.LC_NUMERIC)
+    for name in ("de_DE.UTF-8", "de_DE.utf8", "de_DE", "en_US.UTF-8", "en_US.utf8"):
+        try:
+            locale.setlocale(locale.LC_NUMERIC, name)
+            break
+        except locale.Error:
+            continue
+    else:
+        pytest.skip("no suitable locale available")
+    try:
+        yield
+    finally:
+        locale.setlocale(locale.LC_NUMERIC, original)
+
+
+@pytest.mark.parametrize(
+    ("spec", "expected"),
+    [
+        ("", "meter ** 1.5 / second ** 1000"),
+        ("~", "m ** 1.5 / s ** 1000"),
+        ("C", "meter**1.5/second**1000"),
+        ("P", "meter¹⋅⁵/second¹⁰⁰⁰"),
+        ("L", r"\frac{\mathrm{meter}^{1.5}}{\mathrm{second}^{1000}}"),
+        ("H", "meter<sup>1.5</sup>/second<sup>1000</sup>"),
+    ],
+)
+def test_exponent_ignores_numeric_locale(numeric_locale, spec, expected):
+    # Exponents must not use the locale's decimal point or digit grouping:
+    # "meter ** 1,5" would be read back as meter ** 15.
+    ureg = UnitRegistry()
+    unit = ureg.Unit("m**1.5 / s**1000")
+    assert format(unit, spec) == expected
+    assert ureg.Unit(format(unit, "")) == unit
