@@ -16,6 +16,7 @@ from __future__ import annotations
 from importlib.metadata import version
 from typing import TYPE_CHECKING, TypeAlias
 
+from .conversion import ConversionPath
 from .delegates.formatter._format_helpers import formatter
 from .errors import (  # noqa: F401
     DefinitionSyntaxError,
@@ -134,6 +135,7 @@ __all__ = (
     "Quantity",
     "Unit",
     "UnitRegistry",
+    "ConversionPath",
     "Group",
     "PintError",
     "DefinitionSyntaxError",

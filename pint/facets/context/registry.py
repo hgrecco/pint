@@ -12,10 +12,12 @@ import functools
 from collections import ChainMap
 from collections.abc import Generator
 from contextlib import contextmanager
+from itertools import pairwise
 from typing import TYPE_CHECKING, Any, Protocol
 
 from ..._typing import FuncType, Magnitude
 from ...compat import TypeAlias
+from ...conversion import ContextStep, _conversion_capture, _without_conversion_capture
 from ...errors import UndefinedUnitError
 from ...util import UnitsContainer, find_connected_nodes, find_shortest_path, logger
 from ..plain import GenericPlainRegistry, UnitDefinition
@@ -440,8 +442,20 @@ class GenericContextRegistry[QuantityT: Quantity, UnitT: Unit](
             path = find_shortest_path(self._active_ctx.graph, src_dim, dst_dim)
             if path:
                 src = self.Quantity(value, src)
-                for a, b in zip(path[:-1], path[1:]):
-                    src = self._active_ctx.transform(a, b, self, src, **ctx_kwargs)
+                capture = _conversion_capture.get()
+                for a, b in pairwise(path):
+                    if capture is None:
+                        src = self._active_ctx.transform(a, b, self, src, **ctx_kwargs)
+                    else:
+                        context_name = self._active_ctx[a, b].name
+                        previous_units = src._units
+                        with _without_conversion_capture():
+                            src = self._active_ctx.transform(
+                                a, b, self, src, **ctx_kwargs
+                            )
+                        capture.steps.append(
+                            ContextStep(previous_units, src._units, a, b, context_name)
+                        )
 
                 value, src = src._magnitude, src._units
 

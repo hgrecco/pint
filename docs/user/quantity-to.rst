@@ -4,11 +4,12 @@ Unit Conversion Methods
 =======================
 
 Pint quantities provide several methods for converting to different units. This page
-covers all ``to_*`` and ``ito_*`` methods available on a :class:`Quantity
-<pint.quantity.Quantity>`.
+covers the ``to_*`` and ``ito_*`` methods on :class:`~pint.Quantity`, along with
+:meth:`~pint.Quantity.steps_to` for inspecting a conversion.
 
-The ``ito_*`` variants perform the conversion **in place** (modifying the quantity),
-while the ``to_*`` variants return a **new** quantity and can be chained.
+The ``ito_*`` variants perform the conversion **in place** (modifying the quantity).
+The ``to_*`` variants produce a **new** quantity. ``steps_to()`` returns that
+quantity together with its conversion steps.
 
 Setup used throughout this page:
 
@@ -17,6 +18,45 @@ Setup used throughout this page:
    >>> import pint
    >>> ureg = pint.UnitRegistry()
    >>> Q_ = ureg.Quantity
+
+
+Inspecting a Conversion
+-----------------------
+
+Pass the same destination and context arguments as you would to ``.to()``.
+
+.. doctest::
+
+   >>> distance, path = Q_(1, "foot").steps_to("inch")
+   >>> distance.magnitude
+   12.0
+   >>> (step,) = path.steps
+   >>> step.factor
+   12.0
+   >>> step.definitions[0].unit, dict(step.definitions[0].reference_units)
+   ('foot', {'yard': 1})
+
+Inspect ``path.steps`` to see the operations in execution order. A
+:class:`~pint.ConversionPath` can include scale factors and their unit
+definitions, offset or logarithmic converters, and context transformations.
+A leg between identical units contributes zero steps.
+
+Pass intermediate targets in ``through`` to force Pint to visit those units
+in order. Each leg takes the previous result as its input, as with chained
+calls to ``.to()``. For example, convert a wavelength to photon energy after
+first expressing its frequency in terahertz.
+
+.. doctest::
+
+   >>> wavelength = Q_(540, "nm")
+   >>> energy, path = wavelength.steps_to("eV", "spectroscopy", through=["THz"])
+   >>> round(energy.magnitude, 3)
+   2.296
+   >>> to_frequency, to_thz, to_energy, to_ev = path.steps
+   >>> dict(to_thz.target_units)
+   {'terahertz': 1}
+   >>> to_thz.target_units == to_energy.source_units
+   True
 
 
 Summary Table
