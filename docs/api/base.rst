@@ -32,7 +32,7 @@ Most important classes
 Conversion paths
 ----------------
 
-.. automethod:: Quantity.steps_to(other=None, *contexts, **ctx_kwargs)
+.. automethod:: Quantity.steps_to(other=None, *contexts, through=(), **ctx_kwargs)
 
 .. autoclass:: ConversionPath(source_units, target_units, steps)
 

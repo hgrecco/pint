@@ -73,6 +73,62 @@ def test_identity_and_dimensionless_paths(sess_registry):
     assert path.steps[0].factor == 0.01
 
 
+def test_waypoints_match_chained_conversions(sess_registry):
+    ureg = sess_registry
+    quantity = ureg.Quantity(2, "foot")
+
+    centimeters, first = quantity.steps_to("cm")
+    meters, second = centimeters.steps_to(ureg.meter)
+    inches, third = meters.steps_to("inch")
+    converted, path = quantity.steps_to("inch", through=["cm", ureg.meter])
+
+    assert converted == inches
+    assert path.source_units == first.source_units
+    assert path.target_units == third.target_units
+    assert path.steps == first.steps + second.steps + third.steps
+    assert [step.target_units for step in path.steps] == [
+        {"centimeter": 1},
+        {"meter": 1},
+        {"inch": 1},
+    ]
+
+
+def test_empty_waypoints_use_the_direct_path(sess_registry):
+    quantity = sess_registry.Quantity(2, "meter")
+
+    assert quantity.steps_to("inch", through=[]) == quantity.steps_to("inch")
+
+
+def test_waypoint_round_trip_with_repeated_units(sess_registry):
+    quantity = sess_registry.Quantity(2, "meter")
+
+    converted, path = quantity.steps_to("meter", through=("cm", "cm"))
+
+    assert converted == quantity
+    assert path.source_units == path.target_units == {"meter": 1}
+    assert [step.target_units for step in path.steps] == [
+        {"centimeter": 1},
+        {"meter": 1},
+    ]
+
+
+def test_waypoints_must_be_a_sequence_of_targets(sess_registry):
+    quantity = sess_registry.Quantity(2, "meter")
+
+    with pytest.raises(TypeError, match="through must be a sequence"):
+        quantity.steps_to("inch", through="cm")
+
+
+def test_incompatible_waypoint_raises_for_the_failed_leg(sess_registry):
+    quantity = sess_registry.Quantity(2, "meter")
+
+    with pytest.raises(DimensionalityError) as exc:
+        quantity.steps_to("inch", through=["cm", "second"])
+
+    assert str(exc.value.units1) == "centimeter"
+    assert str(exc.value.units2) == "second"
+
+
 @pytest.mark.parametrize("magnitude", [Decimal("2.5"), Fraction(5, 2)])
 def test_scale_path_reports_the_coerced_factor(sess_registry, magnitude):
     quantity = sess_registry.Quantity(magnitude, "foot")
@@ -126,6 +182,23 @@ def test_spectroscopy_path(sess_registry):
     assert first.target_dimensionality == second.source_dimensionality
     assert first.target_units == second.source_units
     assert second.target_units == scale.source_units
+
+
+def test_spectroscopy_path_through_terahertz(sess_registry):
+    quantity = sess_registry.Quantity(540, "nm")
+    expected = quantity.to("THz", "spectroscopy", n=1.5).to("eV", "spectroscopy", n=1.5)
+
+    converted, path = quantity.steps_to("eV", "spectroscopy", through=["THz"], n=1.5)
+
+    assert converted == expected
+    to_frequency, to_thz, to_energy, to_ev = path.steps
+    assert isinstance(to_frequency, ContextStep)
+    assert isinstance(to_thz, ScaleStep)
+    assert isinstance(to_energy, ContextStep)
+    assert isinstance(to_ev, ScaleStep)
+    assert to_frequency.context_name == to_energy.context_name == "spectroscopy"
+    assert to_thz.target_units == to_energy.source_units == {"terahertz": 1}
+    assert to_ev.target_units == {"electron_volt": 1}
 
 
 def test_context_precedence_and_nested_conversion_scope(func_registry):

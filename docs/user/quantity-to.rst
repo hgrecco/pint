@@ -39,7 +39,24 @@ Pass the same destination and context arguments as you would to ``.to()``.
 Inspect ``path.steps`` to see the operations in execution order. A
 :class:`~pint.ConversionPath` can include scale factors and their unit
 definitions, offset or logarithmic converters, and context transformations.
-Conversions to identical units have an empty ``steps`` tuple.
+A leg between identical units contributes zero steps.
+
+Pass intermediate targets in ``through`` to force Pint to visit those units
+in order. Each leg takes the previous result as its input, as with chained
+calls to ``.to()``. For example, convert a wavelength to photon energy after
+first expressing its frequency in terahertz.
+
+.. doctest::
+
+   >>> wavelength = Q_(540, "nm")
+   >>> energy, path = wavelength.steps_to("eV", "spectroscopy", through=["THz"])
+   >>> round(energy.magnitude, 3)
+   2.296
+   >>> to_frequency, to_thz, to_energy, to_ev = path.steps
+   >>> dict(to_thz.target_units)
+   {'terahertz': 1}
+   >>> to_thz.target_units == to_energy.source_units
+   True
 
 
 Summary Table

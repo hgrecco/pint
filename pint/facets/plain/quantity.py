@@ -36,7 +36,7 @@ from ...compat import (
     np,
     zero_or_nan,
 )
-from ...conversion import ConversionPath
+from ...conversion import ConversionPath, ConversionStep
 from ...errors import DimensionalityError, OffsetUnitCalculusError, PintTypeError
 from ...util import (
     PrettyIPython,
@@ -593,13 +593,40 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
         self,
         other: QuantityOrUnitLike | None = None,
         *contexts: str | Context,
+        through: Sequence[QuantityOrUnitLike | None] = (),
         **ctx_kwargs: Any,
     ) -> tuple[Self, ConversionPath]:
         """Return a converted quantity and the steps used to convert it.
 
-        The destination and context arguments work as in :meth:`to`. A
-        conversion between identical units has an empty path.
+        The destination and context arguments work as in :meth:`to`.
+        ``through`` supplies intermediate targets to convert to in order before
+        reaching the destination. Each target takes the same forms as ``other``.
+        Each leg uses the supplied contexts and contributes its steps to the
+        path. A leg between identical units contributes zero steps.
         """
+        if isinstance(through, (str, bytes, bytearray)) or not isinstance(
+            through, Sequence
+        ):
+            raise TypeError("through must be a sequence of conversion targets.")
+
+        if not through:
+            return self._steps_to_target(other, contexts, ctx_kwargs)
+
+        source_units = self._units
+        quantity = self
+        steps: list[ConversionStep] = []
+        for target in (*through, other):
+            quantity, leg = quantity._steps_to_target(target, contexts, ctx_kwargs)
+            steps.extend(leg.steps)
+
+        return quantity, ConversionPath(source_units, quantity._units, tuple(steps))
+
+    def _steps_to_target(
+        self,
+        other: QuantityOrUnitLike | None,
+        contexts: tuple[str | Context, ...],
+        ctx_kwargs: dict[str, Any],
+    ) -> tuple[Self, ConversionPath]:
         other = (
             self.UnitsContainer({})
             if other is None
