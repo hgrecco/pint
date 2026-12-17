@@ -713,7 +713,7 @@ def _isin(element, test_elements, assume_unique=False, invert=False):
             test_elements = test_elements.m_as(element.units)
         except DimensionalityError:
             # Incompatible unit test elements cannot be in element
-            return np.full(element.shape, False)
+            return np.full(element.shape, bool(invert))
     elif _is_sequence_with_quantity_elements(test_elements):
         compatible_test_elements = []
         for test_element in test_elements:
@@ -729,8 +729,7 @@ def _isin(element, test_elements, assume_unique=False, invert=False):
     else:
         # Consider non-quantity like dimensionless quantity
         if not element.dimensionless:
-            # Unit do not match, so all false
-            return np.full(element.shape, False)
+            return np.full(element.shape, bool(invert))
         else:
             # Convert to units of element
             element._REGISTRY.Quantity(test_elements).m_as(element.units)
