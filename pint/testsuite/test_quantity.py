@@ -174,8 +174,12 @@ class TestQuantity(QuantityTestCase):
         # Dimensionless equality
         assert hash(y * z) == hash(1.0)
 
-        # Dimensionless equality from a different unit registry
+        # Equality across registries
         ureg2 = UnitRegistry(**self.kwargs)
+        x3 = ureg2.Quantity(4.2, "meter")
+        assert x == x3
+        assert x3 in {x}
+
         y2 = ureg2.Quantity(2, "second")
         z2 = ureg2.Quantity(0.5, "hertz")
         assert hash(y * z) == hash(y2 * z2)
