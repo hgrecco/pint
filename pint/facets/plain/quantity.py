@@ -1746,7 +1746,7 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
     def __ne__(self, other):
         out = self.__eq__(other)
         if is_array_api_or_duck(out):
-            return array_namespace_or_np(out).logical_not(out)
+            return ~out
         return not out
 
     @check_implemented
