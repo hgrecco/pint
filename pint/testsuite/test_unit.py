@@ -1412,3 +1412,10 @@ class TestConvertWithOffset(QuantityTestCase):
         ureg = UnitRegistry()
         with pytest.raises(errors.OffsetUnitCalculusError):
             ureg.parse_units("kilodegree_Celsius")
+
+
+def test_zero_exponent_is_dimensionless(sess_registry):
+    # A factor with exponent 0 is dimensionless, whichever entry point is used.
+    assert sess_registry.parse_units("m**0") == sess_registry.parse_units("")
+    assert sess_registry.Unit("m**0") == sess_registry.Unit("")
+    assert sess_registry.Quantity(1, "m**0") == sess_registry.Quantity(1, "")

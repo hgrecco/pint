@@ -489,3 +489,11 @@ class TestOtherUtils:
 
     def test_clean_exponent_leaves_nan_unchanged(self):
         assert math.isnan(_clean_exponent(float("nan")))
+
+
+def test_units_container_add_zero_exponent():
+    # Adding a unit with exponent 0 to a container that does not hold it yet
+    # must leave the container empty instead of raising KeyError.
+    assert UnitsContainer().add("meter", 0) == UnitsContainer()
+    assert UnitsContainer({"meter": 1}).add("meter", -1) == UnitsContainer()
+    assert UnitsContainer({"meter": 1}).add("meter", 2) == UnitsContainer({"meter": 3})
