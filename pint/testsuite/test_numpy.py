@@ -1713,6 +1713,38 @@ class TestNumpyUnclassified(TestNumpyMethods):
             np.resize(self.q, (2, 4)), [[1, 2, 3, 4], [1, 2, 3, 4]] * self.ureg.m
         )
 
+    def test_histogram(self):
+        x = self.Q_([1.0, 2.0, 2.0, 3.0, 4.0], "m")
+
+        hist, edges = np.histogram(x, bins=3)
+        np.testing.assert_array_equal(hist, [1, 2, 2])
+        helpers.assert_quantity_almost_equal(edges, self.Q_([1, 2, 3, 4], "m"))
+
+        hist, edges = np.histogram(x, bins=self.Q_([0, 200, 500], "cm"))
+        np.testing.assert_array_equal(hist, [1, 4])
+        helpers.assert_quantity_almost_equal(edges, self.Q_([0, 2, 5], "m"))
+
+        hist, edges = np.histogram(
+            x, bins=2, range=(self.Q_(0, "m"), self.Q_(400, "cm"))
+        )
+        np.testing.assert_array_equal(hist, [1, 4])
+        helpers.assert_quantity_almost_equal(edges, self.Q_([0, 2, 4], "m"))
+
+        hist, _ = np.histogram(x, bins=2, weights=self.Q_([1, 1, 1, 1, 2], "kg"))
+        helpers.assert_quantity_equal(hist, self.Q_([3, 3], "kg"))
+
+        hist, _ = np.histogram(x, bins=2, density=True)
+        helpers.assert_quantity_almost_equal(hist, self.Q_([0.4, 0.4 / 1.5], "1/m"))
+
+        hist, edges = np.histogram(self.Q_([1.0, 2.0, 3.0], "degC"), 2, density=True)
+        assert hist.units == self.ureg.Unit("1/delta_degC")
+        helpers.assert_quantity_almost_equal(edges, self.Q_([1, 2, 3], "degC"))
+
+        with pytest.raises(DimensionalityError):
+            np.histogram(x, bins=self.Q_([0, 1], "s"))
+        with pytest.raises(DimensionalityError):
+            np.histogram(x, bins=2, range=(0, 4))
+
     def test_pad(self):
         # Tests reproduced with modification from NumPy documentation
         a = [1, 2, 3, 4, 5] * self.ureg.m
