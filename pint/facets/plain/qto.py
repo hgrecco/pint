@@ -141,7 +141,7 @@ def _pick_compact_unit(
 
 
 def to_compact[Q: PlainQuantity](quantity: Q, unit: UnitsContainer | None = None) -> Q:
-    """ "Return PlainQuantity rescaled to compact, human-readable units.
+    """Return PlainQuantity rescaled to compact, human-readable units.
 
     To get output in terms of a different unit, use the unit parameter.
 
