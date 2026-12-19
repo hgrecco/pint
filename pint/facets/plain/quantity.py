@@ -14,6 +14,7 @@ import datetime
 import locale
 import numbers
 import operator
+import sys
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from types import NotImplementedType
 from typing import (
@@ -156,7 +157,8 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
     def ndim(self) -> int:
         if isinstance(self.magnitude, numbers.Number):
             return 0
-        if str(type(self.magnitude)) == "NAType":
+        # Recognize the pandas singleton without importing an optional dependency.
+        if self.magnitude is getattr(sys.modules.get("pandas"), "NA", None):
             return 0
         return self.magnitude.ndim
 

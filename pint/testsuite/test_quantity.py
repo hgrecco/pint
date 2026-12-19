@@ -79,6 +79,16 @@ class TestQuantity(QuantityTestCase):
         with pytest.raises(DimensionalityError):
             self.Q_("3 kg", "m")
 
+    def test_pandas_na_is_scalar(self):
+        pd = pytest.importorskip("pandas")
+        missing = self.Q_(pd.NA, "meter")
+
+        assert missing.ndim == 0
+        series = pd.Series(missing, index=[0, 1], dtype=object)
+        for value in series:
+            assert value.magnitude is pd.NA
+            assert value.units == self.ureg.meter
+
     def test_quantity_with_quantity(self):
         x: Q_[float] = self.Q_(4.2, "m")
         assert self.Q_(x, "m").magnitude == 4.2
