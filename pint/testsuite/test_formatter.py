@@ -14,6 +14,13 @@ class TestFormatter:
         assert join_u("*", "1 2 3".split()) == "1*2*3"
         assert join_u("{0}*{1}", "1 2 3".split()) == "1*2*3"
 
+    @pytest.mark.parametrize("fmtfun", [".2f", "{:.2f}", "{:.2f}".format])
+    def test_latex_vector_and_matrix(self, fmtfun):
+        row = [1.0, 2.5]
+        expected = r"\begin{pmatrix}1.00 & 2.50\end{pmatrix}"
+        assert fmt.vector_to_latex(row, fmtfun) == expected
+        assert fmt.matrix_to_latex([row], fmtfun) == expected
+
     def test_formatter(self):
         assert formatter({}.items(), ()) == ""
         assert formatter(dict(meter=1).items(), ()) == "meter"

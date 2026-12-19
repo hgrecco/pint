@@ -54,6 +54,12 @@ def vector_to_latex(
 def matrix_to_latex(matrix: ItMatrix, fmtfun: FORMATTER | str = "{:.2n}".format) -> str:
     """Format a matrix into a latex string."""
 
+    if isinstance(fmtfun, str):
+        # Accept both a format template ("{:.2f}") and a bare spec (".2f").
+        if "{" not in fmtfun:
+            fmtfun = "{:" + fmtfun + "}"
+        fmtfun = fmtfun.format
+
     ret: list[str] = []
 
     for row in matrix:
@@ -63,7 +69,9 @@ def matrix_to_latex(matrix: ItMatrix, fmtfun: FORMATTER | str = "{:.2n}".format)
 
 
 def ndarray_to_latex_parts(
-    ndarr: ndarray, fmtfun: FORMATTER = "{:.2n}".format, dim: tuple[int, ...] = tuple()
+    ndarr: ndarray,
+    fmtfun: FORMATTER | str = "{:.2n}".format,
+    dim: tuple[int, ...] = tuple(),
 ) -> list[str]:
     """Convert an numpy array into an iterable of elements to be print.
 
@@ -71,12 +79,6 @@ def ndarray_to_latex_parts(
     - if the array is 2d, it will return an iterable of rows.
     - if the array is 3d, it will return an iterable of matrices.
     """
-
-    if isinstance(fmtfun, str):
-        # Accept both a format template ("{:.2f}") and a bare spec (".2f").
-        if "{" not in fmtfun:
-            fmtfun = "{:" + fmtfun + "}"
-        fmtfun = fmtfun.format
 
     if ndarr.ndim == 0:
         _ndarr = ndarr.reshape(1)
