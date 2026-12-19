@@ -46,6 +46,10 @@ We typically abbreviate that constructor as `Q_` to make it's usage less verbose
     >>> Q_(1.78, ureg.meter)
     Quantity(1.78, "meter")
 
+With pandas, ``Q_(pd.NA, "meter")`` represents a single missing measurement.
+Passing it to ``pd.Series`` with an index and ``dtype=object`` repeats the
+quantity for each row, preserving its units.
+
 As you can see below, the multiplication and constructor methods should produce
 the same results:
 
