@@ -220,7 +220,7 @@ async def test_async(c, s, a, b):
     q = local_registry.Quantity(da, units_)
 
     x = q + local_registry.Quantity(5, units_)
-    y = x.persist()
+    y = c.persist(x)
     assert str(y)
 
     assert dask.is_dask_collection(y)
