@@ -219,6 +219,18 @@ class TestMeasurement(QuantityTestCase):
         func_registry.formatter.default_format = spec
         assert f"{m}" == expected
 
+    @pytest.mark.parametrize(
+        "spec, expected",
+        [
+            ("~^P", "(1.00 ± 0.10) s⁻¹"),
+            ("^", "(1.00 +/- 0.10) second ** -1"),
+            ("~^C", "(1.00+/-0.10) s**-1"),
+        ],
+    )
+    def test_format_negative_exponents_flag(self, func_registry, spec, expected):
+        m = func_registry.Quantity(1.0, "s ** -1").plus_minus(0.1)
+        assert format(m, spec) == expected
+
     def test_raise_build(self):
         v, u = self.Q_(1.0, "s"), self.Q_(0.1, "s")
         o = self.Q_(0.1, "m")

@@ -213,6 +213,7 @@ class FullFormatter(BaseFormatter):
             use_plural=babel_kwds.get("use_plural", use_plural),
             length=babel_kwds.get("length", None),
             locale=babel_kwds.get("locale", self.locale),
+            as_ratio=False if "^" in meas_spec else True,
         )
 
     #######################################
