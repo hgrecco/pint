@@ -122,12 +122,20 @@ class IteratorLookAhead[S]:
         return self.buffer[n]
 
 
+def _tokenize(input_string: str) -> Generator[TokenInfo, None, None]:
+    """Run Python's tokenizer, raising DefinitionSyntaxError on malformed input."""
+    try:
+        yield from tokenize.tokenize(BytesIO(input_string.encode("utf-8")).readline)
+    except tokenize.TokenError as exc:
+        raise DefinitionSyntaxError(f"invalid expression: {exc.args[0]}") from exc
+
+
 def plain_tokenizer(input_string: str) -> Generator[TokenInfo, None, None]:
     """Standard python tokenizer, treating ``$`` as a name character like ``£``
     and ``.`` between units as multiplication, e.g. ``kg.m``.
     """
     pending: TokenInfo | None = None
-    for tokinfo in tokenize.tokenize(BytesIO(input_string.encode("utf-8")).readline):
+    for tokinfo in _tokenize(input_string):
         if tokinfo.type == tokenlib.ENCODING:
             continue
         if tokinfo.type == tokenlib.OP and tokinfo.string == "$":
@@ -491,11 +499,13 @@ def _build_eval_tree(
                     )
                 elif prev_op == "(":
                     # close parenthetical group
-                    assert result is not None
+                    if result is None:
+                        raise DefinitionSyntaxError("missing operand")
                     return result, index
                 else:
                     # parenthetical group ending, but we need to close sub-operations within group
-                    assert result is not None
+                    if result is None:
+                        raise DefinitionSyntaxError("missing operand")
                     return result, index - 1
             elif token_text == "(":
                 # gather parenthetical group

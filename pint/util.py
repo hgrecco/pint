@@ -884,6 +884,10 @@ class ParserHelper(UnitsContainer):
     __rmul__ = __mul__
 
     def __pow__(self, other):
+        if isinstance(other, ParserHelper):
+            if other._d:
+                raise DefinitionSyntaxError(f"exponent must be a number, not '{other}'")
+            other = other.scale
         d = self._d.copy()
         for key in self._d:
             d[key] *= other

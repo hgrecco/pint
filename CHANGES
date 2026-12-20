@@ -12,6 +12,7 @@ Pint Changelog
 
 ### Other changes
 
+- Raise `DefinitionSyntaxError` for malformed unit expressions such as `m ** ()`, `m ** (2+)`, `m ** foo` and unclosed parentheses, instead of `AssertionError`, `TypeError` or `tokenize.TokenError`, and no longer accept some of them under `python -O` (#2642)
 - Show how to format Buckingham π groups directly with a registry's formatter (#1983)
 - Fix pretty (`P`) and HTML (`H`) formats leaving scientific notation as `e-10` when the format spec has a `+` or space sign option, e.g. `+.2e~P` (#2632)
 - Speed up `parse_units` cache hits by looking up the cached unit names by key (#2624)

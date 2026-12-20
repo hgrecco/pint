@@ -489,3 +489,13 @@ class TestOtherUtils:
 
     def test_clean_exponent_leaves_nan_unchanged(self):
         assert math.isnan(_clean_exponent(float("nan")))
+
+
+@pytest.mark.parametrize("expr", ["m ** foo", "m ** (s / 2)"])
+def test_parser_helper_non_numeric_exponent(expr):
+    # Regression test for #2642: a unit used as an exponent raised a bare
+    # TypeError instead of a pint DefinitionSyntaxError.
+    from pint.errors import DefinitionSyntaxError
+
+    with pytest.raises(DefinitionSyntaxError):
+        ParserHelper.from_string(expr)

@@ -179,7 +179,23 @@ def test_uncertainty(input_text: str, parsed: str):
 
 
 @pytest.mark.parametrize("tokenizer", TOKENIZERS)
-@pytest.mark.parametrize("input_text", ["-", "*", "/", "+"])
+@pytest.mark.parametrize(
+    "input_text",
+    [
+        "-",
+        "*",
+        "/",
+        "+",
+        # #2642: empty parentheses and missing operands inside parentheses
+        "()",
+        "m ** ()",
+        "m ** (2+)",
+        "m ** (2+())",
+        # #2642: unclosed parentheses used to raise tokenize.TokenError
+        "(m",
+        "m ** (1/2",
+    ],
+)
 def test_build_eval_tree_missing_operand_raises_definition_syntax_error(
     tokenizer, input_text: str
 ):
@@ -207,3 +223,25 @@ def test_build_eval_tree_deeply_nested_raises_definition_syntax_error(
     evil = "kg " + f"{op} kg " * 1000
     with pytest.raises(DefinitionSyntaxError):
         build_eval_tree(tokenizer(evil))
+
+
+def test_malformed_expressions_rejected_with_optimizations():
+    # Regression test for #2642: the parser must not rely on ``assert``, which
+    # ``python -O`` strips, so malformed input is rejected at every level.
+    import subprocess
+    import sys
+
+    code = (
+        "from pint.errors import DefinitionSyntaxError\n"
+        "from pint.pint_eval import build_eval_tree, tokenizer\n"
+        "for text in ['()', 'm ** ()', 'm ** (2+)', 'm ** (2+())']:\n"
+        "    try:\n"
+        "        build_eval_tree(tokenizer(text))\n"
+        "    except DefinitionSyntaxError:\n"
+        "        continue\n"
+        "    raise SystemExit(f'{text!r} was accepted')\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-O", "-c", code], capture_output=True, text=True
+    )
+    assert result.returncode == 0, result.stderr or result.stdout
