@@ -342,3 +342,30 @@ class TestSystem(QuantityTestCase):
         assert abs(us_gallon_litres - plain_us_gallon_litres) < 1e-8
         # And they should be different from each other
         assert abs(imp_gallon_litres - us_gallon_litres) > 0.5
+
+
+def test_base_units_of_other_system_not_cached(func_registry):
+    """Asking for another system must not change the result for the default one."""
+    ureg = func_registry
+    q = ureg.Quantity(1, "mile")
+
+    assert q.to_base_units(system="imperial").units == ureg.yard
+    assert q.to_base_units().units == ureg.meter
+
+    factor, units = ureg.get_base_units("mile")
+    assert units == ureg.meter
+    assert factor == pytest.approx(1609.344)
+
+    # The same units asked for in the opposite order.
+    assert q.to_base_units(system="imperial").units == ureg.yard
+
+
+def test_unset_default_system_clears_base_units_cache(func_registry):
+    ureg = func_registry
+    q = ureg.Quantity(1, "mile")
+
+    ureg.default_system = "imperial"
+    assert q.to_base_units().units == ureg.yard
+
+    ureg.default_system = None
+    assert q.to_base_units().units == ureg.meter

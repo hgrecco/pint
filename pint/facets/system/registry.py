@@ -109,8 +109,7 @@ class GenericSystemRegistry[QuantityT: Quantity, UnitT: Unit](
             if name not in self._systems:
                 raise ValueError("Unknown system %s" % name)
 
-            self._base_units_cache = {}
-
+        self._base_units_cache = {}
         self._default_system_name = name
 
     def __getattr__(self, item: str) -> UnitT:
@@ -234,7 +233,7 @@ class GenericSystemRegistry[QuantityT: Quantity, UnitT: Unit](
 
         base_factor = self.convert(factor, units, destination_units)
 
-        if check_nonmult:
+        if check_nonmult and system == self._default_system_name:
             self._base_units_cache[input_units] = base_factor, destination_units
 
         return base_factor, destination_units
