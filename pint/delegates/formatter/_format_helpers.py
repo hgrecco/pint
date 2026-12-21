@@ -13,9 +13,11 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Generator, Iterable
 from contextlib import contextmanager
+from decimal import Decimal
 from fractions import Fraction
 from functools import partial
 from locale import LC_NUMERIC, setlocale
+from numbers import Integral, Real
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -97,10 +99,26 @@ def override_locale(
             setlocale(LC_NUMERIC, prev_locale_string)
 
 
+def format_exponent(num: Number) -> str:
+    """Format a unit exponent independently of the current locale.
+
+    The ``n`` presentation type honours LC_NUMERIC, so under e.g. ``de_DE``
+    ``f"{1.5:n}"`` gives ``"1,5"`` (and ``f"{1000:n}"`` gives ``"1.000"``),
+    which is not valid unit syntax: ``"meter ** 1,5"`` parses back as
+    ``meter ** 15``. Exponents are always written with ``.`` as the decimal
+    point and without grouping, like the default magnitude formatting.
+    """
+    if isinstance(num, Integral):
+        return format(num, "d")
+    if isinstance(num, (Real, Decimal)) and not isinstance(num, Fraction):
+        return format(num, "g")
+    return f"{num:n}"
+
+
 def pretty_fmt_exponent(num: Number) -> str:
     """Format an number into a pretty printed exponent."""
     # unicode dot operator (U+22C5) looks like a superscript decimal
-    ret = f"{num:n}".replace("-", "⁻").replace(".", "\u22c5")
+    ret = format_exponent(num).replace("-", "⁻").replace(".", "\u22c5")
     for n in range(10):
         ret = ret.replace(str(n), _PRETTY_EXPONENTS[n])
     return ret
@@ -185,7 +203,7 @@ def formatter(
     division_fmt: str = " / ",
     power_fmt: str = "{} ** {}",
     parentheses_fmt: str = "({0})",
-    exp_call: FORMATTER = "{:n}".format,
+    exp_call: FORMATTER = format_exponent,
 ) -> str:
     """Format a list of (name, exponent) pairs.
 
@@ -209,7 +227,7 @@ def formatter(
     parentheses_fmt : str
         the format used for parenthesis. (Default value = "({0})")
     exp_call : callable
-         (Default value = lambda x: f"{x:n}")
+         (Default value = format_exponent)
 
     Returns
     -------
