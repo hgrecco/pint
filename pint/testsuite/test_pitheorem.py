@@ -40,3 +40,12 @@ class TestPiTheorem(QuantityTestCase):
             assert self.ureg.pi_theorem({"V": qv, "T": qt, "L": ql}) == [
                 {"V": 1.0, "T": 1.0, "L": -1.0}
             ]
+
+    def test_integer_scaling_uses_common_denominator(self):
+        assert pi_theorem(
+            {
+                "a": "[length]**2",
+                "b": "[time]**3",
+                "c": "[length]*[time]",
+            }
+        ) == [{"a": 3.0, "b": 2.0, "c": -6.0}]
