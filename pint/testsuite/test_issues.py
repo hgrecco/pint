@@ -1999,3 +1999,59 @@ def test_issue2535(func_registry):
 def test_issue2543_dot_multiplication(expr, expected):
     ureg = UnitRegistry()
     assert ureg.parse_units(expr) == ureg.parse_units(expected)
+
+
+def test_issue2039_lazy_registry_thread_safety():
+    import threading
+
+    from pint.registry import ApplicationRegistry, LazyRegistry
+
+    for use_app_registry in (False, True):
+        for _ in range(3):
+            lazy = LazyRegistry()
+            reg = ApplicationRegistry(lazy) if use_app_registry else lazy
+            num_threads = 8
+            barrier = threading.Barrier(num_threads)
+            errors = []
+
+            def worker(idx: int) -> None:
+                barrier.wait()
+                try:
+                    if idx % 4 == 0:
+                        assert str(reg.pixel) == "pixel"
+                    elif idx % 4 == 1:
+                        assert reg("2 meter") == reg.Quantity(2, "meter")
+                    elif idx % 4 == 2:
+                        assert "meter" in reg
+                    else:
+                        assert "meter" in dir(reg)
+                except BaseException as exc:
+                    errors.append(exc)
+
+            threads = [
+                threading.Thread(target=worker, args=(i,)) for i in range(num_threads)
+            ]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+
+            assert errors == []
+            underlying = reg.get() if use_app_registry else reg
+            assert type(underlying) is UnitRegistry
+            assert "_init_lock" not in underlying.__dict__
+            assert "_init_thread" not in underlying.__dict__
+            assert "params" not in underlying.__dict__
+
+
+def test_issue2039_lazy_registry_init_failure_rolls_back():
+    from pint.registry import LazyRegistry
+
+    reg = LazyRegistry(args=("nonexistent_pint_definitions_2039.txt",))
+    with pytest.raises(FileNotFoundError):
+        _ = reg.meter
+    assert type(reg) is LazyRegistry
+    # Subsequent access retries cleanly rather than failing with partial state
+    with pytest.raises(FileNotFoundError):
+        _ = reg.meter
+    assert type(reg) is LazyRegistry

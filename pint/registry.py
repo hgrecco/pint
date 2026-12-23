@@ -17,6 +17,7 @@ need.
 from __future__ import annotations
 
 import pathlib
+import threading
 from collections.abc import Iterable, Iterator, Sequence
 from typing import (
     TYPE_CHECKING,
@@ -627,16 +628,111 @@ class UnitRegistry(
     check = registry_helpers.check
 
 
+def _wait_if_initializing(obj: Any) -> bool:
+    """Wait if another thread is currently initializing *obj*.
+
+    Returns True if *obj* is no longer an _InitializingUnitRegistry (so the
+    caller should re-dispatch on the final class), or False if the current
+    thread is performing initialization and should proceed on UnitRegistry.
+    """
+    d = object.__getattribute__(obj, "__dict__")
+    if d.get("_init_thread") != threading.get_ident():
+        lock = d.get("_init_lock")
+        if lock is not None:
+            with lock:
+                pass
+        return type(obj) is not _InitializingUnitRegistry
+    return False
+
+
+class _InitializingUnitRegistry(UnitRegistry):
+    """Transitional class active while LazyRegistry initializes in-place.
+
+    Allows the initializing thread normal UnitRegistry access while blocking
+    concurrent threads until initialization finishes and the instance becomes
+    a UnitRegistry (or rolls back to LazyRegistry on failure).
+    """
+
+    def __getattribute__(self, item: str) -> Any:
+        if _wait_if_initializing(self):
+            if type(self) is UnitRegistry:
+                return UnitRegistry.__getattribute__(self, item)
+            return object.__getattribute__(self, item)
+        return UnitRegistry.__getattribute__(self, item)
+
+    def __getattr__(self, item: str) -> Any:
+        if _wait_if_initializing(self):
+            if type(self) is LazyRegistry:
+                return LazyRegistry.__getattr__(self, item)
+            return UnitRegistry.__getattr__(self, item)
+        return UnitRegistry.__getattr__(self, item)
+
+    def __setattr__(self, key: str, value: Any) -> None:
+        if _wait_if_initializing(self):
+            setattr(self, key, value)
+            return
+        UnitRegistry.__setattr__(self, key, value)
+
+    def __getitem__(self, item: Any) -> Any:
+        if _wait_if_initializing(self):
+            return self[item]
+        return UnitRegistry.__getitem__(self, item)  # type: ignore[misc]
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        if _wait_if_initializing(self):
+            return self(*args, **kwargs)
+        return UnitRegistry.__call__(self, *args, **kwargs)
+
+    def __contains__(self, item: Any) -> bool:
+        if _wait_if_initializing(self):
+            return item in self
+        return UnitRegistry.__contains__(self, item)
+
+    def __iter__(self) -> Iterator[str]:
+        if _wait_if_initializing(self):
+            return iter(self)
+        return UnitRegistry.__iter__(self)
+
+    def __dir__(self) -> Iterable[str]:
+        if _wait_if_initializing(self):
+            return dir(self)
+        return UnitRegistry.__dir__(self)
+
+
 class LazyRegistry[QuantityT: Quantity, UnitT: Unit]:
     def __init__(self, args=None, kwargs=None):
         self.__dict__["params"] = args or (), kwargs or {}
+        self.__dict__["_init_lock"] = threading.Lock()
 
     def __init(self):
-        args, kwargs = self.__dict__["params"]
-        kwargs["on_redefinition"] = "raise"
-        self.__class__ = UnitRegistry
-        self.__init__(*args, **kwargs)
-        self._after_init()
+        lock = self.__dict__.get("_init_lock")
+        if lock is None:
+            return
+        with lock:
+            if type(self) is not LazyRegistry:
+                return
+            params = self.__dict__["params"]
+            args, raw_kwargs = params
+            kwargs = dict(raw_kwargs)
+            kwargs["on_redefinition"] = "raise"
+            self.__dict__["_init_thread"] = threading.get_ident()
+            self.__class__ = _InitializingUnitRegistry
+            try:
+                UnitRegistry.__init__(self, *args, **kwargs)
+                self._after_init()
+            except BaseException:
+                d = object.__getattribute__(self, "__dict__")
+                d.clear()
+                d["params"] = params
+                d["_init_lock"] = lock
+                object.__setattr__(self, "__class__", LazyRegistry)
+                raise
+            else:
+                d = object.__getattribute__(self, "__dict__")
+                object.__setattr__(self, "__class__", UnitRegistry)
+                d.pop("_init_thread", None)
+                d.pop("_init_lock", None)
+                d.pop("params", None)
 
     def __getattr__(self, item):
         if item == "_on_redefinition":
@@ -658,6 +754,18 @@ class LazyRegistry[QuantityT: Quantity, UnitT: Unit]:
     def __call__(self, *args, **kwargs):
         self.__init()
         return self(*args, **kwargs)
+
+    def __contains__(self, item):
+        self.__init()
+        return item in self
+
+    def __iter__(self):
+        self.__init()
+        return iter(self)
+
+    def __dir__(self):
+        self.__init()
+        return dir(self)
 
 
 class ApplicationRegistry:
