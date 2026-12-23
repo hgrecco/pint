@@ -696,9 +696,18 @@ def _copyto(dst, src, casting="same_kind", where=True):
 
 @implements("einsum", "function")
 def _einsum(subscripts, *operands, **kwargs):
-    operand_magnitudes, _ = convert_to_consistent_units(*operands, pre_calc_units=None)
-    output_unit = get_op_output_unit("mul", _get_first_input_units(operands), operands)
-    return np.einsum(subscripts, *operand_magnitudes, **kwargs) * output_unit
+    args = [subscripts, *operands]
+    if isinstance(subscripts, str):
+        data_slice = slice(1, None)
+    else:
+        # The array/subscript pairs can be followed by a list of output subscripts.
+        data_slice = slice(0, len(args) - len(args) % 2, 2)
+
+    inputs = args[data_slice]
+    magnitudes, _ = convert_to_consistent_units(*inputs, pre_calc_units=None)
+    output_unit = get_op_output_unit("mul", _get_first_input_units(inputs), inputs)
+    args[data_slice] = magnitudes
+    return np.einsum(*args, **kwargs) * output_unit
 
 
 @implements("isin", "function")

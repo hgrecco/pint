@@ -640,6 +640,24 @@ class TestNumpyMathematicalFunctions(TestNumpyMethods):
             np.array([30, 80, 130, 180, 230]) * self.ureg.m**2,
         )
 
+    @pytest.mark.parametrize("plain_first", [False, True])
+    @pytest.mark.parametrize("explicit_output", [False, True])
+    def test_einsum_subscripts_list(self, plain_first, explicit_output):
+        a = np.arange(6.0).reshape(2, 3)
+        b = np.arange(6.0).reshape(3, 2)
+        unit = self.ureg.s if plain_first else self.ureg.m * self.ureg.s
+        first = a if plain_first else a * self.ureg.m
+        args = (first, [0, 1], b * self.ureg.s, [1, 2])
+        if explicit_output:
+            args += ([2, 0],)
+        expected = (a @ b).T if explicit_output else a @ b
+
+        helpers.assert_quantity_equal(np.einsum(*args, optimize=True), expected * unit)
+
+    def test_einsum_subscripts_list_single_operand(self):
+        a = np.arange(9).reshape(3, 3) * self.ureg.m
+        helpers.assert_quantity_equal(np.einsum(a, [0, 0], []), 12 * self.ureg.m)
+
     def test_solve(self):
         A = self.q
         b = [[3], [7]] * self.ureg.s
