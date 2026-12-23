@@ -138,6 +138,11 @@ def test_format_temperature_latex(func_registry, unit, latex, siunitx):
     assert format(u, "~Lx") == siunitx
 
 
+def test_format_micro_prefix_latex(func_registry):
+    unit = func_registry.Unit("micrometer / microsecond")
+    assert format(unit, "~L") == r"\frac{\mathrm{\mu m}}{\mathrm{\mu s}}"
+
+
 def test_format_temperature_siunitx_compound(func_registry):
     u = func_registry.Unit("joule / delta_degC ** 2")
     assert format(u, "Lx") == r"\si[]{\joule\per\degreeCelsius\squared}"
