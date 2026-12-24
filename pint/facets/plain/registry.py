@@ -106,8 +106,14 @@ def pattern_to_regex(pattern: str | re.Pattern[str]) -> re.Pattern[str]:
         pattern = pattern.pattern
 
     # Replace "{unit_name}" match string with float regex with unit_name as group
+    # A ".", ",", "_" or "-" between digits is part of the number and left to float():
+    # "1_500" is 1500, while "1,500" and "5-10" raise rather than match the last digits.
+    # A leading "." is a decimal point unless a letter, digit, "_" or "." precedes it.
     pattern = re.sub(
-        r"{(\w+)}", r"(?P<\1>[+-]?[0-9]+(?:.[0-9]+)?(?:[Ee][+-]?[0-9]+)?)", pattern
+        r"{(\w+)}",
+        r"(?P<\1>[+-]?(?:[0-9]+(?:[.,_-][0-9]+)?|(?<![\\w.])\\.[0-9]+)"
+        r"(?:[Ee][+-]?[0-9]+)?)",
+        pattern,
     )
 
     return re.compile(pattern)
