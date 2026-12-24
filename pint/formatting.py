@@ -15,6 +15,7 @@ from numbers import Number
 
 from .delegates.formatter._format_helpers import (
     _PRETTY_EXPONENTS,  # noqa: F401
+    format_exponent,
 )
 from .delegates.formatter._format_helpers import (
     formatter as fh_formatter,  # noqa: F401
@@ -59,7 +60,7 @@ def formatter(
     division_fmt: str = " / ",
     power_fmt: str = "{} ** {}",
     parentheses_fmt: str = "({0})",
-    exp_call: FORMATTER = "{:n}".format,
+    exp_call: FORMATTER = format_exponent,
     sort: bool = True,
 ) -> str:
     """Format a list of (name, exponent) pairs.
@@ -82,7 +83,7 @@ def formatter(
     parentheses_fmt : str
         the format used for parenthesis. (Default value = "({0})")
     exp_call : callable
-         (Default value = lambda x: f"{x:n}")
+         (Default value = format_exponent)
     sort : bool, optional
         True to sort the formatted units alphabetically (Default value = True)
 

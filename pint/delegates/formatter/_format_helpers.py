@@ -97,10 +97,21 @@ def override_locale(
             setlocale(LC_NUMERIC, prev_locale_string)
 
 
+def format_exponent(num: Number) -> str:
+    """Format an exponent with the ``n`` presentation type.
+
+    `Fraction` does not support ``n``, so it is formatted as the equivalent
+    int or float.
+    """
+    if isinstance(num, Fraction):
+        return format(num.numerator if num.denominator == 1 else float(num), "n")
+    return f"{num:n}"
+
+
 def pretty_fmt_exponent(num: Number) -> str:
     """Format an number into a pretty printed exponent."""
     # unicode dot operator (U+22C5) looks like a superscript decimal
-    ret = f"{num:n}".replace("-", "⁻").replace(".", "\u22c5")
+    ret = format_exponent(num).replace("-", "⁻").replace(".", "\u22c5")
     for n in range(10):
         ret = ret.replace(str(n), _PRETTY_EXPONENTS[n])
     return ret
@@ -185,7 +196,7 @@ def formatter(
     division_fmt: str = " / ",
     power_fmt: str = "{} ** {}",
     parentheses_fmt: str = "({0})",
-    exp_call: FORMATTER = "{:n}".format,
+    exp_call: FORMATTER = format_exponent,
 ) -> str:
     """Format a list of (name, exponent) pairs.
 
@@ -209,7 +220,7 @@ def formatter(
     parentheses_fmt : str
         the format used for parenthesis. (Default value = "({0})")
     exp_call : callable
-         (Default value = lambda x: f"{x:n}")
+         (Default value = format_exponent)
 
     Returns
     -------
