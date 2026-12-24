@@ -913,6 +913,30 @@ class TestQuantity(QuantityTestCase):
         with self.ureg.context("sp"):
             assert a.is_compatible_with(b)
 
+    def test_is_compatible_with_context_number_and_string(self):
+        # Numbers and strings with a magnitude used to raise under a context.
+        ureg = self.ureg
+
+        assert self.Q_(1, "").is_compatible_with(12, "sp")
+        assert not self.Q_(1, "m").is_compatible_with(12, "sp")
+        assert self.Q_(1, "m").is_compatible_with("35000 ft", "sp")
+        assert self.Q_(1, "m").is_compatible_with("inf m", "sp")
+        assert self.Q_(1, "").is_compatible_with("inf", "sp")
+        assert self.Q_(500, "nm").is_compatible_with("600 THz", "sp")
+        assert not self.Q_(1, "m").is_compatible_with("35000 kg", "sp")
+        assert self.U_("").is_compatible_with(12, "sp")
+        assert not self.U_("m").is_compatible_with(12, "sp")
+        assert self.U_("nm").is_compatible_with("3 Hz", "sp")
+        assert ureg.is_compatible_with(10.0, ureg.deg, "sp")
+        assert not ureg.is_compatible_with(10.0, ureg.meter, "sp")
+        # Unit strings with offset units must still parse as units.
+        assert self.Q_(1, "J/(kg*K)").is_compatible_with("J/(kg*degC)", "sp")
+        assert self.U_("K/m").is_compatible_with("degC/m", "sp")
+        with ureg.context("sp"):
+            assert self.Q_(1, "").is_compatible_with(12)
+            assert self.Q_(1, "nm").is_compatible_with("600 THz")
+            assert self.Q_(1, "K/m").is_compatible_with("degC/m")
+
     @pytest.mark.parametrize(["inf_str"], [("inf",), ("-infinity",), ("INFINITY",)])
     @pytest.mark.parametrize(["has_unit"], [(True,), (False,)])
     def test_infinity(self, inf_str, has_unit):
