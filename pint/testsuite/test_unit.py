@@ -1161,6 +1161,31 @@ class TestRegistry(QuantityTestCase):
             [ureg.Quantity(10.0, "foot"), ureg.Quantity(11.0, "inch")],
         ]
 
+    @pytest.mark.parametrize(
+        ("input_string", "value"),
+        [
+            (".5 kg", 0.5),
+            ("-.25 kg", -0.25),
+            ("+1.5e-3 kg", 1.5e-3),
+            ("order 12 5 kg bags", 5.0),
+            ("10/11 kg", 11.0),
+            ("2x4 kg", 4.0),
+            ("1_500 kg", 1500.0),
+            ("rev.5 kg", 5.0),
+            ("Total...5 kg", 5.0),
+        ],
+    )
+    def test_parse_pattern_decimal_point(self, input_string, value):
+        ureg = self.ureg
+        assert ureg.parse_pattern(input_string, "{kg} kg") == [
+            ureg.Quantity(value, "kilogram")
+        ]
+
+    @pytest.mark.parametrize("input_string", ["1,500 kg", "5-10 kg"])
+    def test_parse_pattern_separator_in_number(self, input_string):
+        with pytest.raises(ValueError):
+            self.ureg.parse_pattern(input_string, "{kg} kg")
+
     def test_case_sensitivity(self):
         ureg = self.ureg
         # Default
