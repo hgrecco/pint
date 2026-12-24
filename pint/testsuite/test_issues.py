@@ -7,6 +7,7 @@ import math
 import pprint
 import subprocess
 import sys
+from fractions import Fraction
 
 import pytest
 
@@ -22,6 +23,7 @@ from pint import (
 from pint.compat import np
 from pint.delegates.formatter import sort_by_dimensionality
 from pint.facets.plain.unit import UnitsContainer
+from pint.formatting import formatter as pint_formatter
 from pint.testing import assert_equal
 from pint.testsuite import QuantityTestCase, helpers
 from pint.util import ParserHelper
@@ -1999,3 +2001,35 @@ def test_issue2535(func_registry):
 def test_issue2543_dot_multiplication(expr, expected):
     ureg = UnitRegistry()
     assert ureg.parse_units(expr) == ureg.parse_units(expected)
+
+
+@pytest.mark.parametrize(
+    ("spec", "expected"),
+    [
+        ("", "meter ** 2 / second ** 1.5"),
+        ("~", "m ** 2 / s ** 1.5"),
+        ("^", "meter ** 2 * second ** -1.5"),
+        ("C", "meter**2/second**1.5"),
+        ("P", "meter²/second¹⋅⁵"),
+        ("L", r"\frac{\mathrm{meter}^{2}}{\mathrm{second}^{1.5}}"),
+        ("H", "meter<sup>2</sup>/second<sup>1.5</sup>"),
+        ("T", r'"meter"^(2)\/"second"^(1.5)'),
+    ],
+)
+def test_issue2386_fraction_exponent(spec, expected):
+    ureg = UnitRegistry(non_int_type=Fraction)
+    unit = ureg.Unit("m**2 / s**1.5")
+    assert all(isinstance(exp, Fraction) for exp in unit._units.values())
+    assert format(unit, spec) == expected
+
+
+def test_issue2386_fraction_power(sess_registry):
+    unit = sess_registry.meter ** Fraction(1, 3)
+    assert str(unit) == str(sess_registry.meter ** (1 / 3))
+    assert pint_formatter({"meter": Fraction(-3, 2)}.items()) == "1 / meter ** 1.5"
+
+
+def test_issue2386_dimensionality_error():
+    ureg = UnitRegistry(non_int_type=Fraction)
+    with pytest.raises(DimensionalityError, match=r"\[length\] \*\* 2"):
+        ureg.Quantity("1 m**2").to("s")
