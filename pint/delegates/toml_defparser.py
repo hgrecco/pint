@@ -53,6 +53,8 @@ import pathlib
 import tomllib
 from typing import Any
 
+import flexcache as fc
+
 from ..converters import Converter
 from ..errors import DefinitionSyntaxError, PintError
 from ..facets.context.definitions import (
@@ -90,8 +92,13 @@ class TomlParser:
     methods read one entry of a section.
     """
 
-    def __init__(self, default_config: ParserConfig):
+    def __init__(
+        self,
+        default_config: ParserConfig,
+        diskcache: fc.DiskCache | None = None,
+    ):
         self._default_config = default_config
+        self._diskcache = diskcache
 
     def parse_file(self, filename: pathlib.Path | str) -> list:
         """Read the definitions in a TOML file.
@@ -115,6 +122,19 @@ class TomlParser:
         tomllib.TOMLDecodeError
             if the file is not valid TOML.
         """
+        if self._diskcache is None:
+            return self._parse_file(filename)
+        path = pathlib.Path(filename)
+        converter_id = f"toml_parse_file_{FORMAT_VERSION}"
+        cached, _basename = self._diskcache.load(path, converter_id)
+        if cached is None:
+            definitions = self._parse_file(path)
+            # flexcache.DiskCache.load checks truthiness, so wrap to cache empty lists
+            self._diskcache.save((definitions,), path, converter_id)
+            return definitions
+        return cached[0]
+
+    def _parse_file(self, filename: pathlib.Path | str) -> list:
         with open(filename, "rb") as f:
             data = tomllib.load(f, parse_float=str)
         try:
