@@ -1325,10 +1325,29 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
     __rdiv__ = __rtruediv__
     __idiv__ = __itruediv__
 
+    def _to_divmod_operands(
+        self, other: PlainQuantity
+    ) -> tuple[PlainQuantity, PlainQuantity]:
+        """Return `self` and `other` ready for ``//``, ``%`` and ``divmod``.
+
+        Like in ``/``, an offset unit raises `OffsetUnitCalculusError`, unless the
+        registry converts offset units to base units.
+        """
+        operands = []
+        for quantity in (self, other):
+            no_offset_units = len(quantity._get_non_multiplicative_units())
+            if not quantity._ok_for_muldiv(no_offset_units):
+                raise OffsetUnitCalculusError(self._units, other._units)
+            operands.append(quantity.to_root_units() if no_offset_units else quantity)
+        return operands[0], operands[1]
+
     def __ifloordiv__[T: Magnitude, U: Magnitude](
         self: PlainQuantity[opt.CanIFloordiv[T, U]], other: PlainQuantity[T] | T
     ) -> PlainQuantity[U]:
         if self._check(other):
+            dividend, other = self._to_divmod_operands(other)
+            if dividend is not self:
+                self.ito_root_units()
             self._magnitude //= other.to(self._units)._magnitude
         elif self.dimensionless:
             self._magnitude = self.to("")._magnitude // other
@@ -1350,7 +1369,8 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
     @check_implemented
     def __floordiv__(self: PlainQuantity, other) -> PlainQuantity:
         if self._check(other):
-            magnitude = self._magnitude // other.to(self._units)._magnitude
+            dividend, other = self._to_divmod_operands(other)
+            magnitude = dividend._magnitude // other.to(dividend._units)._magnitude
         elif self.dimensionless:
             magnitude = self.to("")._magnitude // other
         else:
@@ -1369,7 +1389,8 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
     @check_implemented
     def __rfloordiv__(self: PlainQuantity, other) -> PlainQuantity:
         if self._check(other):
-            magnitude = other._magnitude // self.to(other._units)._magnitude
+            other, divisor = other._to_divmod_operands(self)
+            magnitude = other._magnitude // divisor.to(other._units)._magnitude
         elif self.dimensionless:
             magnitude = other // self.to("")._magnitude
         else:
@@ -1382,6 +1403,9 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
     ) -> PlainQuantity[U]:
         if not self._check(other):
             other = self.__class__(other, self.UnitsContainer({}))
+        dividend, other = self._to_divmod_operands(other)
+        if dividend is not self:
+            self.ito_root_units()
         self._magnitude %= other.to(self._units)._magnitude
         return self
 
@@ -1399,8 +1423,9 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
     def __mod__(self: PlainQuantity, other) -> PlainQuantity:
         if not self._check(other):
             other = self.__class__(other, self.UnitsContainer({}))
-        magnitude = self._magnitude % other.to(self._units)._magnitude
-        return self.__class__(magnitude, self._units)
+        dividend, other = self._to_divmod_operands(other)
+        magnitude = dividend._magnitude % other.to(dividend._units)._magnitude
+        return self.__class__(magnitude, dividend._units)
 
     @overload
     def __rmod__[T: Magnitude, U: Magnitude](
@@ -1414,7 +1439,8 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
     @check_implemented
     def __rmod__(self: PlainQuantity, other) -> PlainQuantity:
         if self._check(other):
-            magnitude = other._magnitude % self.to(other._units)._magnitude
+            other, divisor = other._to_divmod_operands(self)
+            magnitude = other._magnitude % divisor.to(other._units)._magnitude
             return self.__class__(magnitude, other._units)
         elif self.dimensionless:
             magnitude = other % self.to("")._magnitude
@@ -1437,10 +1463,11 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
     def __divmod__(self: PlainQuantity, other) -> tuple[PlainQuantity, PlainQuantity]:
         if not self._check(other):
             other = self.__class__(other, self.UnitsContainer({}))
-        q, r = divmod(self._magnitude, other.to(self._units)._magnitude)
+        dividend, other = self._to_divmod_operands(other)
+        q, r = divmod(dividend._magnitude, other.to(dividend._units)._magnitude)
         return (
             self.__class__(q, self.UnitsContainer({})),
-            self.__class__(r, self._units),
+            self.__class__(r, dividend._units),
         )
 
     @overload
@@ -1454,7 +1481,8 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
     @check_implemented
     def __rdivmod__(self: PlainQuantity, other) -> tuple[PlainQuantity, PlainQuantity]:
         if self._check(other):
-            q, r = divmod(other._magnitude, self.to(other._units)._magnitude)
+            other, divisor = other._to_divmod_operands(self)
+            q, r = divmod(other._magnitude, divisor.to(other._units)._magnitude)
             unit = other._units
         elif self.dimensionless:
             q, r = divmod(other, self.to("")._magnitude)

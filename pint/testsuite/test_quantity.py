@@ -1795,6 +1795,55 @@ class TestOffsetUnitMath(QuantityTestCase):
                 op.itruediv(q1_cp, q2), Q_(*expected), atol=0.01
             )
 
+    @pytest.mark.parametrize("func", (op.floordiv, op.mod, divmod))
+    @pytest.mark.parametrize(
+        "input_tuple",
+        (
+            ((25, "degC"), (20, "degC")),
+            ((25, "degC"), (1, "kelvin")),
+            ((300, "kelvin"), (25, "degC")),
+            ((25, "degC"), (5, "delta_degC")),
+        ),
+    )
+    def test_floordiv_mod(self, input_tuple, func):
+        self.ureg.autoconvert_offset_to_baseunit = False
+        q1, q2 = (self.Q_(*q) for q in input_tuple)
+        with pytest.raises(OffsetUnitCalculusError):
+            func(q1, q2)
+
+    @pytest.mark.parametrize(
+        ("input_tuple", "quotient", "remainder"),
+        (
+            (((25, "degC"), (20, "degC")), 1, 5),
+            (((25, "degC"), (1, "kelvin")), 298, 0.15),
+            (((300, "kelvin"), (25, "degC")), 1, 1.85),
+            (((25, "degC"), (5, "delta_degC")), 59, 3.15),
+        ),
+    )
+    def test_floordiv_mod_with_autoconvert(self, input_tuple, quotient, remainder):
+        self.ureg.autoconvert_offset_to_baseunit = True
+        q1, q2 = (self.Q_(*q) for q in input_tuple)
+        quotient, remainder = self.Q_(quotient, ""), self.Q_(remainder, "kelvin")
+        helpers.assert_quantity_almost_equal(q1 // q2, quotient)
+        helpers.assert_quantity_almost_equal(q1 % q2, remainder)
+        for result, expected in zip(divmod(q1, q2), (quotient, remainder)):
+            helpers.assert_quantity_almost_equal(result, expected)
+
+    @helpers.requires_numpy
+    @pytest.mark.parametrize("func", (op.ifloordiv, op.imod))
+    def test_inplace_floordiv_mod(self, func):
+        self.ureg.autoconvert_offset_to_baseunit = False
+        q1, q2 = self.Q_(np.array([25.0, 30.0]), "degC"), self.Q_(1, "kelvin")
+        with pytest.raises(OffsetUnitCalculusError):
+            func(q1, q2)
+
+        self.ureg.autoconvert_offset_to_baseunit = True
+        expected = {
+            op.ifloordiv: self.Q_(np.array([298.0, 303.0]), ""),
+            op.imod: self.Q_(np.array([0.15, 0.15]), "kelvin"),
+        }
+        helpers.assert_quantity_almost_equal(func(q1, q2), expected[func])
+
     multiplications_with_autoconvert_to_baseunit = [
         (((100, "kelvin"), (10, "degC")), (28315.0, "kelvin**2")),
         (((100, "kelvin"), (10, "degF")), (26092.78, "kelvin**2")),
