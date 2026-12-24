@@ -751,6 +751,11 @@ class TestIssues(QuantityTestCase):
                 q = ureg.Quantity(1, "nm")
                 q.to("J")
 
+    def test_issue1097_stale_parse_unit_cache(self):
+        ureg = UnitRegistry()
+        internal(ureg)._cache.parse_unit["km", True] = UnitsContainer(not_a_unit=1)
+        assert ureg.parse_units("km") == ureg.kilometer
+
     def test_issue1066(self):
         """Verify calculations for offset units of higher dimension"""
         ureg = UnitRegistry()
@@ -1782,6 +1787,23 @@ def test_negative_magnitude_pretty_exponent_leaves_arrays_alone():
         formatted = f"{ureg.Quantity(np.array(values), 'meter'):P}"
         assert "×10" not in formatted
         assert formatted == f"{ureg.Quantity(np.array(values), 'meter'):}"
+
+
+def test_signed_spec_pretty_exponent(module_registry):
+    # The "+" and " " sign options put a sign before the magnitude, which the
+    # anchored exponent pattern did not allow, so "e-10" was left as is.
+    q = module_registry.Quantity(1.5e-10, "m")
+
+    assert f"{q:+.2e~P}" == "+1.50×10⁻¹⁰ m"
+    assert f"{q: .2e~P}" == " 1.50×10⁻¹⁰ m"
+    assert f"{q:+.2e~H}" == "+1.50×10<sup>-10</sup> m"
+    assert f"{q:+.2e~L}" == r"+1.50\times 10^{-10}\ \mathrm{m}"
+
+    # Signed complex magnitudes keep their old output; #2589 handles complex.
+    c = module_registry.Quantity(complex(1e-10, 2e-11), "m")
+    assert f"{c:+.2e~P}" == "+1.00e-10+2.00e-11j m"
+    assert f"{c: .2e~P}" == " 1.00e-10+2.00e-11j m"
+    assert f"{c:+.2e~H}" == "+1.00e-10+2.00e-11j m"
 
 
 def test_issue2403_unity_multiplication_reduces_dimensions():
