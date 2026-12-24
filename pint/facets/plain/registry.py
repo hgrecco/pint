@@ -261,7 +261,7 @@ class GenericPlainRegistry[QuantityT: PlainQuantity, UnitT: PlainUnit](
             delegates.ParserConfig(non_int_type), diskcache=self._diskcache
         )
         self._toml_parser = delegates.toml_defparser.TomlParser(
-            delegates.ParserConfig(non_int_type)
+            delegates.ParserConfig(non_int_type), diskcache=self._diskcache
         )
 
         self.formatter = delegates.Formatter(self)
@@ -597,10 +597,12 @@ class GenericPlainRegistry[QuantityT: PlainQuantity, UnitT: PlainUnit](
             # TODO: this hack was to keep it backwards compatible.
             parsed_project = self._def_parser.parse_string("\n".join(file))
             definitions = self._def_parser.iter_parsed_project(parsed_project)
-        elif str(file).lower().endswith(".toml"):
-            # the disk cache is keyed on parsed text files, so TOML skips it
-            parsed_project = None
-            definitions = self._toml_parser.parse_file(file)
+        elif isinstance(file, (str, pathlib.Path)) and str(file).lower().endswith(
+            ".toml"
+        ):
+            # return Path so _build_cache keys the Level 2 RegistryCache on file content
+            parsed_project = pathlib.Path(file)
+            definitions = self._toml_parser.parse_file(parsed_project)
         else:
             parsed_project = self._def_parser.parse_file(file)
             definitions = self._def_parser.iter_parsed_project(parsed_project)
