@@ -238,6 +238,17 @@ class TestNumpyArrayManipulation(TestNumpyMethods):
             np.linalg.matrix_transpose(self.q), [[1, 3], [2, 4]] * self.ureg.m
         )
 
+    def test_matrix_transpose_property(self):
+        values = np.arange(24).reshape(2, 3, 4)
+        q = self.Q_(values, "m")
+        result = q.mT
+        helpers.assert_quantity_equal(result, self.Q_(values.swapaxes(-1, -2), "m"))
+        assert np.shares_memory(result.magnitude, q.magnitude)
+
+    def test_matrix_transpose_vector(self):
+        with pytest.raises(ValueError):
+            self.Q_([1, 2], "m").mT
+
     def test_flip_numpy_func(self):
         helpers.assert_quantity_equal(
             np.flip(self.q, axis=0), [[3, 4], [1, 2]] * self.ureg.m
