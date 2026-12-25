@@ -238,6 +238,14 @@ class TestNumpyArrayManipulation(TestNumpyMethods):
             np.linalg.matrix_transpose(self.q), [[1, 3], [2, 4]] * self.ureg.m
         )
 
+    @pytest.mark.parametrize("shape", [(2, 3), (2, 3, 4)])
+    def test_matrix_transpose_property(self, shape):
+        q = self.Q_(np.arange(np.prod(shape)).reshape(shape), "m")
+        actual = q.mT
+        assert isinstance(actual, self.Q_)
+        assert actual.units == q.units
+        helpers.assert_quantity_equal(actual, np.linalg.matrix_transpose(q))
+
     def test_flip_numpy_func(self):
         helpers.assert_quantity_equal(
             np.flip(self.q, axis=0), [[3, 4], [1, 2]] * self.ureg.m
