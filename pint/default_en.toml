@@ -813,7 +813,6 @@ bits_per_pixel = { value = "bit / pixel", symbol = "bpp" }
 name = "Textile"
 [group.definitions]
 tex = { value = "gram / kilometer", symbol = "Tt" }
-dtex = { value = "decitex" }
 denier = { value = "gram / (9 * kilometer)", symbol = "den" }
 jute = { value = "pound / (14400 * yard)", symbol = "Tj" }
 aberdeen = { value = "jute", symbol = "Ta" }

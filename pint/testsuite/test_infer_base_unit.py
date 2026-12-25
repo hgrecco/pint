@@ -143,6 +143,15 @@ def test_to_compact_delta_offset_unit_still_compacts(sess_registry):
     helpers.assert_quantity_almost_equal(compact, expected)
 
 
+def test_to_compact_decitex(sess_registry):
+    # dtex used to be defined as its own unit as well as deci + tex, so
+    # infer_base_unit saw two candidates for it and to_compact failed.
+    q = sess_registry.Quantity(100, "dtex")
+    helpers.assert_quantity_almost_equal(q, sess_registry.Quantity(100, "decitex"))
+    compact = q.to_compact()
+    helpers.assert_quantity_almost_equal(compact, sess_registry.Quantity(10.0, "tex"))
+
+
 def test_volts(sess_registry):
     r = (
         sess_registry.Quantity(1, "V")
