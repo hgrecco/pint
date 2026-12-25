@@ -109,7 +109,7 @@ def set_application_registry(registry):
 
     Parameters
     ----------
-    registry : pint.UnitRegistry
+    registry : pint.UnitRegistry or pint.registry.GenericUnitRegistry
     """
     application_registry.set(registry)
 
