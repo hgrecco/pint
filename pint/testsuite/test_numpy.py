@@ -7,7 +7,12 @@ import warnings
 
 import pytest
 
-from pint import DimensionalityError, OffsetUnitCalculusError, UnitStrippedWarning
+from pint import (
+    DimensionalityError,
+    OffsetUnitCalculusError,
+    UnitRegistry,
+    UnitStrippedWarning,
+)
 from pint.compat import np
 from pint.testsuite import helpers
 from pint.testsuite.test_umath import TestUFuncs
@@ -720,6 +725,61 @@ class TestNumpyMathematicalFunctions(TestNumpyMethods):
     def test_cbrt(self):
         q = self.Q_(1000, "m**3")
         helpers.assert_quantity_equal(np.cbrt(q), self.Q_(10, "m"))
+
+    @pytest.mark.parametrize(
+        "func",
+        [
+            np.square,
+            np.sqrt,
+            np.cbrt,
+            np.reciprocal,
+            np.prod,
+            np.nanprod,
+            lambda q: q.prod(),
+        ],
+    )
+    def test_power_and_product_offset_units(self, func):
+        # Like q**2, q**0.5 and 1/q, these are ambiguous for offset units
+        with pytest.raises(OffsetUnitCalculusError):
+            func(self.q_temperature)
+        with pytest.raises(OffsetUnitCalculusError):
+            func(self.Q_([4.0, 9.0], "dB"))
+
+    def test_power_and_product_offset_units_autoconvert(self):
+        ureg = UnitRegistry(autoconvert_offset_to_baseunit=True)
+        for unit in ("degC", "degF", "dB"):
+            q = ureg.Quantity(np.array([25.4, 10.0]), unit)
+            for func, op_ in (
+                (np.square, lambda x: x**2),
+                (np.sqrt, lambda x: x**0.5),
+                (np.cbrt, lambda x: x ** (1 / 3)),
+                (np.reciprocal, lambda x: 1 / x),
+                (np.prod, lambda x: x[0] * x[1]),
+                (np.nanprod, lambda x: x[0] * x[1]),
+                (lambda x: x.prod(), lambda x: x[0] * x[1]),
+            ):
+                result, expected = func(q), op_(q)
+                assert result.units == expected.units
+                np.testing.assert_allclose(result.magnitude, expected.magnitude)
+
+        # Documented in docs/user/nonmult.rst: 1/T is computed in kelvin
+        result = np.reciprocal(ureg.Quantity(25.4, "degC"))
+        helpers.assert_quantity_almost_equal(result, ureg.Quantity(1 / 298.55, "1/K"))
+
+    def test_prod_offset_units_single_factor(self):
+        # A product of zero or one factor is not a multiplication
+        helpers.assert_quantity_equal(
+            np.prod(self.Q_([25.4], "degC")), self.Q_(25.4, "degC")
+        )
+        helpers.assert_quantity_equal(
+            np.prod(self.q_temperature, where=[[True, False], [False, False]]),
+            self.Q_(1, "degC"),
+        )
+        helpers.assert_quantity_equal(
+            np.prod(self.q_temperature, axis=0, where=[[True, False], [False, True]]),
+            self.Q_([1, 4], "degC"),
+        )
+        assert np.prod(self.q_temperature, where=False).magnitude == 1
 
     @pytest.mark.xfail
     @helpers.requires_numpy
