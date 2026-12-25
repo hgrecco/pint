@@ -176,6 +176,10 @@ class NumpyQuantity[MagnitudeT: Magnitude](PlainQuantity[MagnitudeT]):
         return self.__class__(self._magnitude.T, self._units)
 
     @property
+    def mT(self):
+        return self.__class__(self._magnitude.mT, self._units)
+
+    @property
     def flat(self):
         for v in self._magnitude.flat:
             yield self.__class__(v, self._units)
