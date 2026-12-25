@@ -294,3 +294,15 @@ def test_varargs_wrapper_metadata(ureg):
     assert wrapped.__name__ == total.__name__
     assert wrapped.__doc__ == total.__doc__
     assert wrapped.__wrapped__ is total
+
+
+def test_wraps_missing_required_argument_raises_type_error(ureg):
+    @ureg.wraps(None, (None, None))
+    def add(a, b):
+        return a + b
+
+    assert add(1, 2) == 3
+    with pytest.raises(TypeError, match="missing a required argument: 'b'"):
+        add(1)
+    with pytest.raises(TypeError, match="missing a required argument: 'b'"):
+        add(a=1)
