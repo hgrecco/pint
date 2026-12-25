@@ -733,7 +733,9 @@ def _isin(element, test_elements, assume_unique=False, invert=False):
             return np.full(element.shape, False)
         else:
             # Convert to units of element
-            element._REGISTRY.Quantity(test_elements).m_as(element.units)
+            test_elements = element._REGISTRY.Quantity(test_elements).m_as(
+                element.units
+            )
 
     return np.isin(element.m, test_elements, assume_unique=assume_unique, invert=invert)
 

@@ -1586,8 +1586,16 @@ class TestNumpyUnclassified(TestNumpyMethods):
             np.isin(self.q, self.q.m), np.array([[False, False], [False, False]])
         )
         self.assertNDArrayEqual(
-            np.isin(self.q / self.ureg.cm, [1, 3]),
+            np.isin(self.q / self.ureg.cm, [100, 300]),
             np.array([[True, False], [True, False]]),
+        )
+        self.assertNDArrayEqual(
+            np.isin(self.q / self.ureg.cm, [1, 3]),
+            np.array([[False, False], [False, False]]),
+        )
+        self.assertNDArrayEqual(
+            np.isin(self.Q_([50.0, 100.0], "percent"), [0.5, 1.0]),
+            np.array([True, True]),
         )
         with pytest.raises(ValueError):
             np.isin(self.q.m, self.q)
