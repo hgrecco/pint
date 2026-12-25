@@ -16,6 +16,7 @@ from pint import (
     get_application_registry,
     set_application_registry,
 )
+from pint.registry import GenericUnitRegistry
 from pint.testsuite import helpers
 
 
@@ -286,3 +287,38 @@ def test_modify_application_registry():
     ar.force_ndarray_like = True
 
     assert ar.force_ndarray_like == u.force_ndarray_like
+
+
+class CustomQuantity(UnitRegistry.Quantity):
+    def custom_method(self):
+        return "custom"
+
+
+class CustomUnit(UnitRegistry.Unit):
+    def custom_method(self):
+        return "custom"
+
+
+class CustomRegistry(GenericUnitRegistry[CustomQuantity, CustomUnit]):
+    Quantity = CustomQuantity
+    Unit = CustomUnit
+
+
+@pytest.mark.usefixtures("isolate_application_registry")
+@helpers.allprotos
+def test_pickle_custom_generic_registry(protocol):
+    ureg = CustomRegistry()
+    ureg.define("dog_year = 52 * day = dy")
+    quantity = ureg.Quantity(10, "dog_years")
+    unit = ureg.Unit("dy")
+
+    set_application_registry(ureg)
+
+    unpickled_quantity = pickle.loads(pickle.dumps(quantity, protocol))
+    assert isinstance(unpickled_quantity, CustomQuantity)
+    assert unpickled_quantity.custom_method() == "custom"
+    assert unpickled_quantity.to("day").magnitude == 520
+
+    unpickled_unit = pickle.loads(pickle.dumps(unit, protocol))
+    assert isinstance(unpickled_unit, CustomUnit)
+    assert unpickled_unit.custom_method() == "custom"
