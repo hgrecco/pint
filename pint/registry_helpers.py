@@ -369,6 +369,9 @@ def wraps[QuantityT: Quantity, UnitT: Unit](
         def wrapper(*values, **kw) -> object:
             if not has_varargs:
                 values, kw = _apply_defaults(sig, values, kw)
+                # Validate arity like a plain call, so a missing required
+                # argument raises TypeError instead of a KeyError below.
+                sig.bind(*values, **kw)
 
             # In principle, the values are used as is
             # When then extract the magnitudes when needed.
