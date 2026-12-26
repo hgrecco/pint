@@ -1135,13 +1135,19 @@ for func_str, unit_arguments, wrap_output in (
 def _average(a, axis=None, weights: Any = None, returned: Any = False, **kwargs):
     args: tuple[Any, ...]
     args, output_wrap = unwrap_and_wrap_consistent_units(a)
-    # Normalize relative weights before redispatching to NumPy. The two-output
-    # form and dimensional weights retain their existing behavior.
-    if not returned and _is_quantity(weights) and weights.dimensionless:
+    if returned:
+        # Use the weights' own scale so their sum keeps its original units.
+        if _is_quantity(weights):
+            weights = _base_unit_if_needed(weights)
+        (weights,), wrap_weights = unwrap_and_wrap_consistent_units(weights)
+        average, total = np.average(
+            *args, axis=axis, weights=weights, returned=True, **kwargs
+        )
+        return output_wrap(average), wrap_weights(total)
+
+    if _is_quantity(weights) and weights.dimensionless:
         weights = weights.m_as("")
-    return output_wrap(
-        np.average(*args, axis=axis, weights=weights, returned=returned, **kwargs)
-    )
+    return output_wrap(np.average(*args, axis=axis, weights=weights, **kwargs))
 
 
 def implement_percentile_func(func_str, is_quantile=False):

@@ -12,6 +12,7 @@ Pint Changelog
 
 ### Other changes
 
+- Fix `numpy.average(..., returned=True)` so only the average takes the data's units and the sum of weights retains the weights' units (#2684)
 - Show how to format Buckingham π groups directly with a registry's formatter (#1983)
 - Fix pretty (`P`) and HTML (`H`) formats leaving scientific notation as `e-10` when the format spec has a `+` or space sign option, e.g. `+.2e~P` (#2632)
 - Speed up `parse_units` cache hits by looking up the cached unit names by key (#2624)
