@@ -106,6 +106,16 @@ class TestUnitsContainer:
         self._test_inplace(op.ipow, z, 2, UnitsContainer(meter=2, second=-4))
         self._test_inplace(op.ipow, z, -2, UnitsContainer(meter=-2, second=4))
 
+    @pytest.mark.parametrize("operator", [op.mul, op.truediv])
+    def test_unitcontainer_items_override(self, operator):
+        class CustomUnits(UnitsContainer):
+            def items(self):
+                return [("second", 2)]
+
+        left = UnitsContainer(meter=1)
+        right = CustomUnits(second=1)
+        assert operator(left, right) == operator(left, UnitsContainer(second=2))
+
     def test_string_comparison(self):
         x = UnitsContainer(meter=1)
         y = UnitsContainer(second=1)
