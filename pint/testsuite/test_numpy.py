@@ -1866,6 +1866,20 @@ class TestNumpyUnclassified(TestNumpyMethods):
         expected = [5, 13, 17] * self.ureg.m
         helpers.assert_quantity_equal(np.linalg.vector_norm(q, axis=0), expected)
 
+    @pytest.mark.parametrize("name", ["norm", "vector_norm"])
+    def test_zero_norm_counts_nonzero(self, name):
+        norm = getattr(np.linalg, name)
+        q = np.array([[0, 5, 0], [1, 0, 12]]) * self.ureg.cm
+        for data in (q, q.to("meter")):
+            result = norm(data, ord=0, axis=1, keepdims=True)
+            self.assertNDArrayEqual(result, np.array([[1.0], [2.0]]))
+
+    def test_zero_norm_positional(self):
+        q = np.array([0, 5, 0, 12]) * self.ureg.cm
+        result = np.linalg.norm(q, 0)
+        assert not isinstance(result, self.Q_)
+        assert result == 2
+
     def test_linalg_matrix_norm(self):
         helpers.assert_quantity_equal(
             np.linalg.matrix_norm(self.q, ord=1), 6 * self.ureg.m

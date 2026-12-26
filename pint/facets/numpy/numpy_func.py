@@ -356,6 +356,12 @@ def implement_func(func_type, func_str, input_units=None, output_unit=None):
         # Determine result through plain numpy function on stripped arguments
         result_magnitude = func(*stripped_args, **stripped_kwargs)
 
+        # The zero-order vector norm counts nonzero entries, regardless of scale.
+        if func_str in ("linalg.norm", "linalg.vector_norm"):
+            order = kwargs.get("ord", args[1] if len(args) > 1 else None)
+            if order == 0:
+                return result_magnitude
+
         if output_unit is None:
             # Short circuit and return magnitude alone
             return result_magnitude
