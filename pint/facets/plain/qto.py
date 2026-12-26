@@ -167,16 +167,23 @@ def to_compact[Q: PlainQuantity](quantity: Q, unit: UnitsContainer | None = None
         )
         return quantity
 
-    qm = (
-        quantity.magnitude
-        if not hasattr(quantity.magnitude, "nominal_value")
-        else quantity.magnitude.nominal_value
+    # The early returns below must still honour a requested unit.
+    target = (
+        quantity
+        if unit is None
+        else quantity.to(infer_base_unit(unit, registry=quantity._REGISTRY))
     )
-    if quantity.unitless or qm == 0 or math.isnan(qm) or math.isinf(qm):
-        return quantity
 
-    if quantity._get_non_multiplicative_units():
-        return quantity
+    qm = (
+        target.magnitude
+        if not hasattr(target.magnitude, "nominal_value")
+        else target.magnitude.nominal_value
+    )
+    if target.unitless or qm == 0 or math.isnan(qm) or math.isinf(qm):
+        return target
+
+    if target._get_non_multiplicative_units():
+        return target
 
     SI_powers, SI_bases = _get_si_prefixes(quantity._REGISTRY)
     q_base, unit_str, unit_power = _get_compact_base(quantity, unit)

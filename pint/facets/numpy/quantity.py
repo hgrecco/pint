@@ -24,7 +24,7 @@ from ...errors import (
     UndefinedUnitError,
     UnitStrippedWarning,
 )
-from ...util import UnitsContainer
+from ...util import UnitsContainer, infer_base_unit
 from ..plain import PlainQuantity
 from ..plain.qto import _get_compact_base, _get_si_prefixes, _pick_compact_unit
 from .numpy_func import (
@@ -375,7 +375,9 @@ class NumpyQuantity[MagnitudeT: Magnitude](PlainQuantity[MagnitudeT]):
             or np.all(np.isnan(qm))
             or np.all(np.isinf(qm))
         ):
-            return self
+            if unit is None:
+                return self
+            return self.to(infer_base_unit(unit, registry=self._REGISTRY))
 
         SI_powers, SI_bases = _get_si_prefixes(self._REGISTRY)
         q_base, unit_str, unit_power = _get_compact_base(self, unit)
