@@ -1145,10 +1145,47 @@ class TestNumpyUnclassified(TestNumpyMethods):
     @pytest.mark.parametrize(
         "weights, error", [([0, 0, 0], ZeroDivisionError), ([1, 2], ValueError)]
     )
-    def test_average_weight_validation(self, weights, error):
+    @pytest.mark.parametrize("returned", [False, True])
+    def test_average_weight_validation(self, weights, error, returned):
         data = self.Q_(np.arange(6).reshape(2, 3), "meter")
         with pytest.raises(error):
-            np.average(data, axis=1, weights=self.Q_(weights, "percent"))
+            np.average(
+                data, axis=1, weights=self.Q_(weights, "percent"), returned=returned
+            )
+
+    @pytest.mark.parametrize("weights", [None, [1, 3]])
+    def test_average_returned_plain_weights(self, weights):
+        data = self.Q_([100.0, 200.0], "centimeter")
+        result = np.average(data, weights=weights, returned=True)
+        assert isinstance(result, tuple)
+        average, total = result
+        expected, weight_sum = np.average(
+            data.magnitude, weights=weights, returned=True
+        )
+        helpers.assert_quantity_equal(average, self.Q_(expected, data.units))
+        self.assertNDArrayEqual(total, weight_sum)
+
+    @pytest.mark.parametrize("unit", ["dimensionless", "percent", "second"])
+    @pytest.mark.parametrize("data_unit", [None, "degC"])
+    def test_average_returned_quantity_weights(self, unit, data_unit):
+        values = np.arange(6.0).reshape(2, 3)
+        data = values if data_unit is None else self.Q_(values, data_unit)
+        weights = self.Q_([1.0, 1.0, 2.0], unit)
+        expected, weight_sum = np.average(
+            values, 1, weights.magnitude, True, keepdims=True
+        )
+        average, total = np.average(data, 1, weights, True, keepdims=True)
+        if data_unit is None:
+            self.assertNDArrayEqual(average, expected)
+        else:
+            assert average.units == data.units
+            helpers.assert_quantity_equal(average, self.Q_(expected, data_unit))
+        assert total.units == weights.units
+        np.testing.assert_array_equal(total.magnitude, weight_sum)
+
+    def test_average_returned_offset_weights(self):
+        with pytest.raises(OffsetUnitCalculusError):
+            np.average(self.q, weights=self.q_temperature, returned=True)
 
     def test_median_numpy_func(self):
         assert np.median(self.q) == 2.5 * self.ureg.m
