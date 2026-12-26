@@ -643,7 +643,8 @@ class UnitsContainer(Mapping[str, Scalar]):
             raise TypeError(err.format(type(other)))
 
         new = self.copy()
-        for key, value in other.items():
+        items = other.unit_items() if type(other) is UnitsContainer else other.items()
+        for key, value in items:
             new._d[key] += value
             if new._d[key] == 0:
                 del new._d[key]
@@ -670,7 +671,8 @@ class UnitsContainer(Mapping[str, Scalar]):
             raise TypeError(err.format(type(other)))
 
         new = self.copy()
-        for key, value in other.items():
+        items = other.unit_items() if type(other) is UnitsContainer else other.items()
+        for key, value in items:
             new._d[key] -= self._normalize_nonfloat_value(value)
             if new._d[key] == 0:
                 del new._d[key]
