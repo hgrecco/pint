@@ -32,6 +32,7 @@ from ._format_helpers import (
 from ._spec_helpers import (
     remove_custom_flags,
     split_format,
+    split_magnitude_spec,
 )
 from .plain import BaseFormatter
 from .sorting import SortFunc
@@ -132,6 +133,7 @@ class HTMLFormatter(BaseFormatter):
             qspec, registry.formatter.default_format, registry.separate_format_defaults
         )
 
+        field_spec = ""
         if iterable(quantity.magnitude):
             # Use HTML table instead of plain text template for array-likes
             joint_fstring = (
@@ -143,12 +145,16 @@ class HTMLFormatter(BaseFormatter):
             )
         else:
             joint_fstring = "{} {}"
+            mspec, field_spec = split_magnitude_spec(mspec)
 
-        return join_mu(
+        result = join_mu(
             joint_fstring,
             self.format_magnitude(quantity.magnitude, mspec, **babel_kwds),
             self.format_unit(quantity.unit_items(), uspec, sort_func, **babel_kwds),
         )
+        if field_spec:
+            result = format(result, field_spec)
+        return result
 
     def format_uncertainty(
         self,

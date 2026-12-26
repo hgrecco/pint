@@ -1999,3 +1999,17 @@ def test_issue2535(func_registry):
 def test_issue2543_dot_multiplication(expr, expected):
     ureg = UnitRegistry()
     assert ureg.parse_units(expr) == ureg.parse_units(expected)
+
+
+@pytest.mark.parametrize(
+    ("spec", "expected"),
+    [
+        ("*<4~H", "3 m*"),
+        (">6~H", "   3 m"),
+        ("6.1f~H", " 3.0 m"),
+        ("04~H", "0003 m"),
+    ],
+)
+def test_issue2690_html_field_width(module_registry, spec, expected):
+    q = module_registry.Quantity(3, "m")
+    assert format(q, spec) == expected
