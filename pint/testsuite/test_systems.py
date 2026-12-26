@@ -342,3 +342,56 @@ class TestSystem(QuantityTestCase):
         assert abs(us_gallon_litres - plain_us_gallon_litres) < 1e-8
         # And they should be different from each other
         assert abs(imp_gallon_litres - us_gallon_litres) > 0.5
+
+
+@pytest.mark.parametrize(
+    ("rule", "old_unit", "expected_base_units", "sample_unit", "expected_units"),
+    [
+        (
+            "newton: gram",
+            "gram",
+            {"meter": -1, "second": 2, "newton": 1},
+            "kilogram",
+            "newton * second ** 2 / meter",
+        ),
+        (
+            "joule: meter",
+            "meter",
+            {"gram": -0.5, "second": 1, "joule": 0.5},
+            "meter ** 2",
+            "joule * second ** 2 / gram",
+        ),
+        (
+            "watt: second",
+            "second",
+            {"gram": 1 / 3, "meter": 2 / 3, "watt": -1 / 3},
+            "second ** 3",
+            "gram * meter ** 2 / watt",
+        ),
+        (
+            "volt: ampere",
+            "ampere",
+            {"gram": 1, "meter": 2, "second": -3, "volt": -1},
+            "ampere",
+            "gram * meter ** 2 / (second ** 3 * volt)",
+        ),
+    ],
+)
+def test_system_derived_unit_replacement_inversion(
+    func_registry, rule, old_unit, expected_base_units, sample_unit, expected_units
+):
+    """Replacing a root unit with a derived unit must invert all exponents."""
+    func_registry.define(f"@system custom_sys\n    {rule}\n@end")
+    base_units = func_registry.sys.custom_sys.base_units[old_unit]
+    assert base_units == pytest.approx(expected_base_units)
+
+    q = func_registry.Quantity(1.0, sample_unit)
+    converted = q.to_base_units(system="custom_sys")
+    assert converted.units == func_registry.Unit(expected_units)
+    assert converted.to(sample_unit).magnitude == pytest.approx(1.0)
+
+    new_unit = rule.split(":", 1)[0].strip()
+    q_new = func_registry.Quantity(5.0, new_unit)
+    converted_new = q_new.to_base_units(system="custom_sys")
+    assert converted_new.units == func_registry.Unit(new_unit)
+    assert converted_new.magnitude == pytest.approx(5.0)
