@@ -444,7 +444,7 @@ atomic_unit_of_electric_field_gradient = E_h / a_0 ** 2 / e = a_u_efg
 [electric_displacement_field] = [charge] / [area]
 
 # Reduced electric field
-[reduced_electric_field] = [electric_field] * [area]
+[reduced_electric_field] = [electric_field] * [volume]
 townsend =  1e-21 * V * m^2 = Td
 
 # Resistance
