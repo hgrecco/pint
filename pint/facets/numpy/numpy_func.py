@@ -65,15 +65,23 @@ def _is_sequence_with_quantity_elements(obj):
     )
 
 
-def _get_first_input_units(args, kwargs=None):
-    """Obtain the first valid unit from a collection of args and kwargs."""
+def _get_first_input_quantity(args, kwargs=None):
+    """Find the first quantity, including quantities inside sequences."""
     kwargs = kwargs or {}
     for arg in chain(args, kwargs.values()):
         if _is_quantity(arg):
-            return arg.units
+            return arg
         elif _is_sequence_with_quantity_elements(arg):
-            return next(arg_i.units for arg_i in arg if _is_quantity(arg_i))
-    raise TypeError("Expected at least one Quantity; found none")
+            return next(arg_i for arg_i in arg if _is_quantity(arg_i))
+    return None
+
+
+def _get_first_input_units(args, kwargs=None):
+    """Obtain the first valid unit from a collection of args and kwargs."""
+    first = _get_first_input_quantity(args, kwargs)
+    if first is None:
+        raise TypeError("Expected at least one Quantity; found none")
+    return first.units
 
 
 def convert_arg(arg, pre_calc_units):
@@ -1187,6 +1195,26 @@ for func_str, is_quantile in (
 
 
 # implement isclose and allclose
+def _convert_close_tolerance(value, ref=None):
+    """Express relative tolerances as ratios and absolute ones on the comparison scale."""
+    if _is_quantity(value):
+        if ref is None:
+            return value.m_as("dimensionless")
+        units = ref.units
+        if (
+            not ref._is_multiplicative
+            and not ref._is_logarithmic
+            and value._is_multiplicative
+        ):
+            # An interval changes scale without shifting the temperature origin.
+            units = get_op_output_unit("delta", units)
+        return value.m_as(units)
+    if _is_sequence_with_quantity_elements(value):
+        return [_convert_close_tolerance(item, ref) for item in value]
+    # NumPy interprets bare numbers directly on the selected scale.
+    return value
+
+
 def implement_close(func_str):
     if np is None:
         return
@@ -1196,35 +1224,16 @@ def implement_close(func_str):
     @implements(func_str, "function")
     def implementation(*args, **kwargs):
         bound_args = signature(func).bind(*args, **kwargs)
-        rtol = bound_args.arguments.get("rtol")
-        if _is_quantity(rtol):
-            bound_args.arguments["rtol"] = rtol.m_as("dimensionless")
+        values = bound_args.arguments
+        if "rtol" in values:
+            values["rtol"] = _convert_close_tolerance(values["rtol"])
 
-        labels = ["a", "b"]
-        arrays = {label: bound_args.arguments[label] for label in labels}
-        if "atol" in bound_args.arguments:
-            atol = bound_args.arguments["atol"]
-            a = arrays["a"]
-            ref = a if _is_quantity(a) else arrays["b"]
-            if (
-                _is_quantity(atol)
-                and _is_quantity(ref)
-                and not ref._is_multiplicative
-                and not ref._is_logarithmic
-                and atol._is_multiplicative
-            ):
-                # Convert intervals to the scale of a - b without shifting the origin.
-                delta = get_op_output_unit("delta", ref.units)
-                bound_args.arguments["atol"] = atol.m_as(delta)
-            elif not hasattr(atol, "_REGISTRY") and hasattr(a, "_REGISTRY"):
-                # always use the units of `a`
-                arrays["atol"] = a._REGISTRY.Quantity(atol, a.units)
-            else:
-                arrays["atol"] = atol
-
-        args, _ = unwrap_and_wrap_consistent_units(*arrays.values())
-        for label, value in zip(arrays.keys(), args):
-            bound_args.arguments[label] = value
+        ref = _get_first_input_quantity((values["a"], values["b"], values.get("atol")))
+        if ref is not None:
+            values["a"] = convert_arg(values["a"], ref.units)
+            values["b"] = convert_arg(values["b"], ref.units)
+            if "atol" in values:
+                values["atol"] = _convert_close_tolerance(values["atol"], ref)
 
         return func(*bound_args.args, **bound_args.kwargs)
 

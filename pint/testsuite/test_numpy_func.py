@@ -250,6 +250,32 @@ class TestNumPyFuncUtils(TestNumpyMethods):
         self.assertNDArrayEqual(close(f, a, rtol=0, atol=2 * self.ureg.K), expected)
         assert np.all(close(f, a, rtol=0, atol=4.1))
 
+    @pytest.mark.parametrize("func", ["isclose", "allclose"])
+    def test_close_temperature_sequence(self, func):
+        close = getattr(np, func)
+        # A sequence of quantities sets the comparison scale just like an array.
+        c = self.Q_([20, 20], "degC")
+        f = self.Q_([70, 73], "degF")
+        expected = [True, False] if func == "isclose" else False
+        self.assertNDArrayEqual(close(list(c), f, 0, 2 * self.ureg.K), expected)
+        assert np.all(close(list(f), c, rtol=0, atol=3 * self.ureg.delta_degC))
+        self.assertNDArrayEqual(close(list(c), f, 0, 2), expected)
+
+    @pytest.mark.parametrize("func", ["isclose", "allclose"])
+    def test_close_tolerance_sequence(self, func):
+        close = getattr(np, func)
+        c = self.Q_([20, 20], "degC")
+        f = self.Q_([70, 73], "degF")
+        expected = [True, False] if func == "isclose" else False
+        intervals = [2 * self.ureg.K, 4 * self.ureg.delta_degF]
+        self.assertNDArrayEqual(close(c, f, rtol=0, atol=intervals), expected)
+        a = self.Q_([101, 103], "cm")
+        b = self.Q_([1, 1], "m")
+        ratios = [2 * self.ureg.percent, 2 * self.ureg.percent]
+        self.assertNDArrayEqual(close(a, b, rtol=ratios, atol=0), expected)
+        with pytest.raises(DimensionalityError):
+            close(a, b, rtol=[ratios[0], 1 * self.ureg.second])
+
     def test_trapezoid(self):
         with ExitStack() as stack:
             stack.callback(
