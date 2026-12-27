@@ -225,6 +225,31 @@ class TestNumPyFuncUtils(TestNumpyMethods):
         # TODO (#905 follow-up): test that NotImplemented is returned when upcast types
         # present
 
+    @pytest.mark.parametrize("func", ["isclose", "allclose"])
+    def test_close_relative_tolerance(self, func):
+        close = getattr(np, func)
+        a = self.Q_([101, 103], "cm")
+        b = self.Q_([1, 1], "m")
+        expected = [True, False] if func == "isclose" else False
+        self.assertNDArrayEqual(close(a, b, 2 * self.ureg.percent, 0), expected)
+        assert np.all(close(a, b, rtol=self.Q_([2, 4], "percent")))
+        with pytest.raises(DimensionalityError):
+            close(a, b, rtol=1 * self.ureg.second)
+
+    @pytest.mark.parametrize("func", ["isclose", "allclose"])
+    def test_close_temperature_tolerance(self, func):
+        close = getattr(np, func)
+        a = self.Q_([20, 20], "degC")
+        b = self.Q_([21, 23], "degC")
+        expected = [True, False] if func == "isclose" else False
+        self.assertNDArrayEqual(close(a, b, rtol=0, atol=2 * self.ureg.K), expected)
+        assert np.all(close(a, b, rtol=0, atol=6 * self.ureg.delta_degF))
+
+        # A 2 K interval spans 3.6 degrees Fahrenheit.
+        f = self.Q_([71, 72], "degF")
+        self.assertNDArrayEqual(close(f, a, rtol=0, atol=2 * self.ureg.K), expected)
+        assert np.all(close(f, a, rtol=0, atol=4.1))
+
     def test_trapezoid(self):
         with ExitStack() as stack:
             stack.callback(

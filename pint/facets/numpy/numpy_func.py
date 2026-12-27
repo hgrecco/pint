@@ -1196,17 +1196,31 @@ def implement_close(func_str):
     @implements(func_str, "function")
     def implementation(*args, **kwargs):
         bound_args = signature(func).bind(*args, **kwargs)
+        rtol = bound_args.arguments.get("rtol")
+        if _is_quantity(rtol):
+            bound_args.arguments["rtol"] = rtol.m_as("dimensionless")
+
         labels = ["a", "b"]
         arrays = {label: bound_args.arguments[label] for label in labels}
         if "atol" in bound_args.arguments:
             atol = bound_args.arguments["atol"]
             a = arrays["a"]
-            if not hasattr(atol, "_REGISTRY") and hasattr(a, "_REGISTRY"):
+            ref = a if _is_quantity(a) else arrays["b"]
+            if (
+                _is_quantity(atol)
+                and _is_quantity(ref)
+                and not ref._is_multiplicative
+                and not ref._is_logarithmic
+                and atol._is_multiplicative
+            ):
+                # Convert intervals to the scale of a - b without shifting the origin.
+                delta = get_op_output_unit("delta", ref.units)
+                bound_args.arguments["atol"] = atol.m_as(delta)
+            elif not hasattr(atol, "_REGISTRY") and hasattr(a, "_REGISTRY"):
                 # always use the units of `a`
-                atol_ = a._REGISTRY.Quantity(atol, a.units)
+                arrays["atol"] = a._REGISTRY.Quantity(atol, a.units)
             else:
-                atol_ = atol
-            arrays["atol"] = atol_
+                arrays["atol"] = atol
 
         args, _ = unwrap_and_wrap_consistent_units(*arrays.values())
         for label, value in zip(arrays.keys(), args):
