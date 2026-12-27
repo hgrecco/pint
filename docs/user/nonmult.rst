@@ -55,6 +55,17 @@ Subtraction of two temperatures given in offset units yields a *delta* unit:
     >>> Q_(25.4, ureg.degC) - Q_(10., ureg.degC)
     Quantity(15.399999999999999, "delta_degree_Celsius")
 
+When comparing temperatures with NumPy's ``isclose`` or ``allclose``, use
+kelvin or a *delta* unit for the absolute tolerance. A tolerance of 2 K
+allows a difference of 2 °C or 3.6 °F. Set ``rtol=0`` to use only this
+absolute tolerance.
+
+.. doctest::
+
+    >>> import numpy as np
+    >>> np.isclose(Q_([20, 20], "degC"), Q_([21, 23], "degC"), rtol=0, atol=2 * ureg.K)
+    array([ True, False])
+
 You can add or subtract a quantity with *delta* unit and a quantity with
 offset unit:
 
