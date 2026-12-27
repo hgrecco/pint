@@ -101,7 +101,7 @@ electric_potential = { value = "[energy] / [charge]" }
 electric_field = { value = "[electric_potential] / [length]" }
 electric_field_gradient = { value = "[energy] / [area] / [charge]" }
 electric_displacement_field = { value = "[charge] / [area]" }
-reduced_electric_field = { value = "[electric_field] * [area]" }
+reduced_electric_field = { value = "[electric_field] * [volume]" }
 resistance = { value = "[electric_potential] / [current]" }
 resistivity = { value = "[resistance] * [length]" }
 conductance = { value = "[current] / [electric_potential]" }

@@ -71,6 +71,13 @@ def test_unit_expression_undefined_name(sess_registry):
         sess_registry.Quantity(value=1, units="megaundefined")
 
 
+def test_unit_dimensionality_reduced_electric_field(sess_registry):
+    # reduced electric field E/N: field strength over number density
+    quantity = sess_registry.Quantity(1, "V/m") / sess_registry.Quantity(1, "1/m**3")
+    assert quantity.check("[reduced_electric_field]")
+    assert sess_registry.Quantity(1, "townsend").check("[reduced_electric_field]")
+
+
 # TODO: do not subclass from QuantityTestCase
 class TestUnit(QuantityTestCase):
     def test_creation(self):
