@@ -892,6 +892,9 @@ neper = 1 ; logbase: 2.71828182845904523536028747135266249775724709369995; logfa
     [mass] / [length] <-> [length] / [mass]: 1 / value
 @end
 
+@context amplitude
+    decibel = 1; logbase: 10; logfactor: 20
+@end
 
 #### SYSTEMS OF UNITS ####
 

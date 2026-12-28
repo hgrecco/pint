@@ -66,10 +66,16 @@ Get a sense of how logarithmic units are handled by using the `.to()` and
 
 .. note::
 
-    Notice in the above example how the `dB` unit is defined for
-    power quantities (10*log(p/p0)) not field (amplitude) quantities
-    (20*log(v/v0)). Take care that you're only using it to multiply power
-    levels, and not e.g. Voltages.
+    By default, the ``dB`` unit is defined for power ratios
+    (10*log10(p/p0)). For amplitude ratios (20*log10(a/a0)),
+    use the ``amplitude`` context.
+
+.. doctest::
+
+    >>> round(float(Q_(100, "").to("dB", "amplitude").magnitude), 6)
+    40.0
+    >>> round(float(Q_(40, "dB").to("", "amplitude").magnitude), 6)
+    100.0
 
 Convert back from a base unit to a logarithmic unit using the `.to()` method:
 
