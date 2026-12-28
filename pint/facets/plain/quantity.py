@@ -439,8 +439,11 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
 
         a = np.empty(len_seq)
 
+        dst = None
         for i, seq_i in enumerate(seq):
-            a[i] = seq_i.m_as(units)
+            if dst is None:
+                dst = to_units_container(units, seq_i._REGISTRY)
+            a[i] = seq_i._convert_magnitude_not_inplace(dst)
             # raises DimensionalityError if incompatible units are used in the sequence
 
         return cls(a, units)
