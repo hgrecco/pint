@@ -241,6 +241,35 @@ def test_db_conversion(module_registry, db_value, scalar):
 
 
 @pytest.mark.parametrize(
+    "db_value,scalar",
+    [
+        (0.0, 1.0),
+        (-20.0, 0.1),
+        (20.0, 10.0),
+        (40.0, 100.0),
+        (60.0, 1000.0),
+    ],
+)
+def test_db_amplitude_conversion(module_registry, db_value, scalar):
+    """Test conversions between dB and amplitude ratios."""
+    Q_ = module_registry.Quantity
+    assert Q_(db_value, "dB").to(
+        "dimensionless", "amplitude"
+    ).magnitude == pytest.approx(scalar)
+    assert Q_(scalar, "dimensionless").to("dB", "amplitude").magnitude == pytest.approx(
+        db_value
+    )
+
+
+def test_db_amplitude_context_restoration(module_registry):
+    """Ensure that the amplitude context does not affect default conversions."""
+    Q_ = module_registry.Quantity
+    assert Q_(100, "").to("dB").magnitude == pytest.approx(20)
+    assert Q_(100, "").to("dB", "amplitude").magnitude == pytest.approx(40)
+    assert Q_(100, "").to("dB").magnitude == pytest.approx(20)
+
+
+@pytest.mark.parametrize(
     "octave,scalar",
     [
         (2.0, 4.0),  # 2 octave == 4x
