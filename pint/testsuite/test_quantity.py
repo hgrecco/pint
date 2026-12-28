@@ -776,6 +776,16 @@ class TestQuantity(QuantityTestCase):
                     assert q1 == q2
 
     @helpers.requires_numpy
+    def test_from_sequence_mixed_units(self):
+        seq = [self.Q_(1, "m"), self.Q_(200, "cm"), self.Q_(0.003, "km")]
+        for units in ("m", self.ureg.m, self.Q_(5, "m"), None):
+            result = self.Q_.from_sequence(seq, units=units)
+            helpers.assert_quantity_almost_equal(result, self.Q_([1, 2, 3], "m"))
+
+        with pytest.raises(DimensionalityError):
+            self.Q_.from_sequence([*seq, self.Q_(1, "s")])
+
+    @helpers.requires_numpy
     def test_from_sequence(self):
         u_array_ref = self.Q_([200, 1000], "g")
         u_array_ref_reversed = self.Q_([1000, 200], "g")
