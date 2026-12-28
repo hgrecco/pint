@@ -312,11 +312,29 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
         Parameters
         ----------
         units : pint.PlainQuantity, str or dict
-            destination units
+            Destination units. If given a quantity, use its units and ignore
+            its magnitude.
 
         Returns
         -------
+        Magnitude in the destination units.
 
+        Examples
+        --------
+        >>> import pint
+        >>> ureg = pint.UnitRegistry()
+        >>> power = 100 * ureg.megawatt
+        >>> reference = 10 * ureg.megawatt
+        >>> power.m_as(reference)
+        100
+        >>> power.m_as(reference.units)
+        100
+
+        To express the power as a multiple of the reference quantity, use a
+        dimensionless ratio:
+
+        >>> (power / reference).m_as("")
+        10.0
         """
         return self.to(units).magnitude
 
