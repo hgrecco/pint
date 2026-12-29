@@ -1335,6 +1335,11 @@ class GenericPlainRegistry[QuantityT: PlainQuantity, UnitT: PlainUnit](
         the canonical names.
         """
 
+        # Look up the same preprocessed string that we store in the cache.
+        input_string = self._apply_preprocessors(input_string).strip()
+        if not input_string:
+            return self.UnitsContainer()
+
         cache = self._cache.parse_unit
         # Issue #1097: it is possible, when a unit was defined while a different context
         # was active, that the unit is in self._cache.parse_unit but not in self._units.
@@ -1349,14 +1354,6 @@ class GenericPlainRegistry[QuantityT: PlainQuantity, UnitT: PlainUnit](
                 pass
             else:
                 return cached
-
-        input_string = self._apply_preprocessors(input_string)
-
-        if not input_string:
-            return self.UnitsContainer()
-
-        # Sanitize input_string with whitespaces.
-        input_string = input_string.strip()
 
         units = ParserHelper.from_string(input_string, self.non_int_type)
         if units.scale != 1:

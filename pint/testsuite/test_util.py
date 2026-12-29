@@ -299,6 +299,15 @@ class TestStringProcessor:
             f"-123.4 {custom_user_input}"
         ) == -123.4 * ureg.parse_units(expected)
 
+    def test_preprocessing_cached_unit(self):
+        from pint import UnitRegistry
+
+        aliases = {"USgal": "gal", "gal": "imperial_gallon"}
+        ureg = UnitRegistry(preprocessors=[lambda s: aliases.get(s, s)])
+
+        assert ureg.parse_units("USgal") == ureg.gallon
+        assert ureg.parse_units("gal") == ureg.imperial_gallon
+
     def test_per(self):
         self._test("miles per hour", "miles/hour")
         self._test("kilometres per hour", "kilometres/hour")
