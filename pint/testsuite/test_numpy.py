@@ -1855,6 +1855,27 @@ class TestNumpyUnclassified(TestNumpyMethods):
             np.intersect1d([1, 3, 4, 3] * self.ureg.m, [3, 1, 2, 1] * self.ureg.m),
             [1, 3] * self.ureg.m,
         )
+        # Repeated values make the effect of assume_unique visible
+        a, b = [1, 2, 2], [3, 4]
+        helpers.assert_quantity_equal(
+            np.intersect1d(a * self.ureg.m, b * self.ureg.m, assume_unique=True),
+            np.intersect1d(a, b, assume_unique=True) * self.ureg.m,
+        )
+
+    @pytest.mark.parametrize(
+        ("ar2", "unit"), [([2.0, 3.0, 4.0], "m"), ([200.0, 300.0, 400.0], "cm")]
+    )
+    def test_intersect1d_return_indices(self, ar2, unit):
+        a = [3.0, 2.0, 1.0, 2.0] * self.ureg.m
+        b = self.Q_(ar2, unit)
+        values, ia, ib = np.intersect1d(a, b, return_indices=True)
+        helpers.assert_quantity_equal(values, [2.0, 3.0] * self.ureg.m)
+        for indices, expected in ((ia, [1, 0]), (ib, [0, 1])):
+            assert isinstance(indices, np.ndarray)
+            assert np.issubdtype(indices.dtype, np.integer)
+            self.assertNDArrayEqual(indices, np.array(expected))
+        helpers.assert_quantity_equal(a[ia], values)
+        helpers.assert_quantity_equal(a[ia], b[ib])
 
     def test_linalg_norm(self):
         q = np.array([[3, 5, 8], [4, 12, 15]]) * self.ureg.m
