@@ -1126,7 +1126,6 @@ for func_str, unit_arguments, wrap_output in (
     ("delete", ["arr"], True),
     ("resize", "a", True),
     ("reshape", "a", True),
-    ("intersect1d", ["ar1", "ar2"], True),
 ):
     implement_consistent_units_by_argument(func_str, unit_arguments, wrap_output)
 
@@ -1142,6 +1141,19 @@ def _average(a, axis=None, weights: Any = None, returned: Any = False, **kwargs)
     return output_wrap(
         np.average(*args, axis=axis, weights=weights, returned=returned, **kwargs)
     )
+
+
+@implements("intersect1d", "function")
+def _intersect1d(ar1, ar2, assume_unique=False, return_indices=False):
+    (ar1, ar2), output_wrap = unwrap_and_wrap_consistent_units(ar1, ar2)
+    ret = np.intersect1d(
+        ar1, ar2, assume_unique=assume_unique, return_indices=return_indices
+    )
+    if return_indices:
+        # The indices are plain integers, only the common values have units
+        values, ar1_indices, ar2_indices = ret
+        return output_wrap(values), ar1_indices, ar2_indices
+    return output_wrap(ret)
 
 
 def implement_percentile_func(func_str, is_quantile=False):
