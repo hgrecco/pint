@@ -554,9 +554,7 @@ for ufunc_str in copy_units_output_ufuncs:
 
 for ufunc_str, unit_op in op_units_output_ufuncs.items():
     implement_func("ufunc", ufunc_str, input_units=None, output_unit=unit_op)
-implement_func(
-    "ufunc", "hypot", input_units="all_consistent", output_unit="muldiv"
-)
+implement_func("ufunc", "hypot", input_units="all_consistent", output_unit="muldiv")
 implement_func("ufunc", "ldexp", input_units=None, output_unit="muldiv")
 
 
