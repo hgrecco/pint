@@ -219,13 +219,18 @@ def get_op_output_unit(unit_op, first_input_units, all_args=None, size=None):
     elif unit_op == "variance":
         result_unit = ((1 * first_input_units - 1 * first_input_units) ** 2).units
     elif unit_op == "square":
-        result_unit = first_input_units**2
+        result_unit = _validated_muldiv_unit(first_input_units) ** 2
     elif unit_op == "sqrt":
-        result_unit = first_input_units**0.5
+        result_unit = _validated_muldiv_unit(first_input_units) ** 0.5
     elif unit_op == "cbrt":
-        result_unit = first_input_units ** (1 / 3)
+        result_unit = _validated_muldiv_unit(first_input_units) ** (1 / 3)
+    elif unit_op == "muldiv":
+        for arg in (all_args or ())[:2]:
+            if _is_quantity(arg):
+                _validated_muldiv_unit(arg.units)
+        result_unit = _validated_muldiv_unit(first_input_units)
     elif unit_op == "reciprocal":
-        result_unit = first_input_units**-1
+        result_unit = _validated_muldiv_unit(first_input_units) ** -1
     elif unit_op == "size":
         if size is None:
             raise ValueError('size argument must be given when unit_op=="size"')
@@ -373,6 +378,7 @@ def implement_func(func_type, func_str, input_units=None, output_unit=None):
             "sqrt",
             "cbrt",
             "reciprocal",
+            "muldiv",
             "size",
         ):
             result_unit = get_op_output_unit(
@@ -464,7 +470,6 @@ matching_input_copy_units_output_ufuncs = [
     "roll",
     "ceil",
     "floor",
-    "hypot",
     "rint",
     "copysign",
     "nextafter",
@@ -476,7 +481,7 @@ matching_input_copy_units_output_ufuncs = [
     "minimum",
     "fabs",
 ]
-copy_units_output_ufuncs = ["ldexp", "fmod", "mod", "remainder"]
+copy_units_output_ufuncs = ["fmod", "mod", "remainder"]
 op_units_output_ufuncs = {
     "var": "variance",
     "multiply": "mul",
