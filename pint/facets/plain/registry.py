@@ -1518,7 +1518,7 @@ class GenericPlainRegistry[QuantityT: PlainQuantity, UnitT: PlainUnit](
             if isinstance(left, self.Quantity):
                 return left * right
             if isinstance(right, self.Quantity):
-                return self.Quantity(left, right)
+                return self.Quantity(left * right.magnitude, right.units)
             return left * right
 
         # replace implicit multiplication with self._eval_implicit_mul
