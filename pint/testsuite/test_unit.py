@@ -515,6 +515,10 @@ class TestRegistry(QuantityTestCase):
         assert self.ureg.parse_expression("x * y", x=2.3, y=3) == 2.3 * 3
         assert self.ureg.parse_expression("x", x=(1 + 1j)) == (1 + 1j)
 
+    def test_parse_implicit_mul_parentheses(self):
+        assert self.ureg.parse_expression("2 m (3 s)") == self.Q_(6, "meter * second")
+        assert self.ureg.parse_expression("2 (3 m)") == self.Q_(6, "meter")
+
     def test_parse_single(self):
         assert self.ureg.parse_expression("meter") == self.Q_(
             1, UnitsContainer(meter=1.0)
