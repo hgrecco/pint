@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from pint import DimensionalityError, UnitRegistry
+from pint import DimensionalityError, OffsetUnitCalculusError, UnitRegistry
 from pint.compat import np
 from pint.testsuite import helpers
 
@@ -590,6 +590,26 @@ class TestTrigUfuncs(TestUFuncs):
         assert np.hypot(3.0 * self.ureg.m, 400.0 * self.ureg.cm) == 5.0 * self.ureg.m
         with pytest.raises(DimensionalityError):
             np.hypot(1.0 * self.ureg.m, 2.0 * self.ureg.J)
+
+    def test_offset_unit_ufuncs(self):
+        degC = self.ureg.degC
+        delta_degC = self.ureg.delta_degC
+        for func in (np.square, np.sqrt, np.cbrt, np.reciprocal):
+            with pytest.raises(OffsetUnitCalculusError):
+                func(4.0 * degC)
+        with pytest.raises(OffsetUnitCalculusError):
+            np.hypot(3.0 * degC, 4.0 * degC)
+        with pytest.raises(OffsetUnitCalculusError):
+            np.hypot(3.0 * delta_degC, 4.0 * degC)
+        with pytest.raises(OffsetUnitCalculusError):
+            np.ldexp(1.0 * degC, 2)
+        assert np.square(3.0 * delta_degC) == 9.0 * delta_degC**2
+        assert np.hypot(3.0 * delta_degC, 4.0 * delta_degC) == 5.0 * delta_degC
+        assert np.ldexp(1.5 * self.ureg.m, 2) == 6.0 * self.ureg.m
+        ureg = UnitRegistry(autoconvert_offset_to_baseunit=True)
+        assert np.square(2.0 * ureg.degC) == 4.0 * ureg.degC**2
+        assert np.hypot(3.0 * ureg.degC, 4.0 * ureg.degC) == 5.0 * ureg.degC
+        assert np.ldexp(1.0 * ureg.degC, 2) == 4.0 * ureg.degC
 
     def test_sinh(self):
         self._test1(
