@@ -607,7 +607,7 @@ class TestTrigUfuncs(TestUFuncs):
         assert np.hypot(3.0 * delta_degC, 4.0 * delta_degC) == 5.0 * delta_degC
         assert np.ldexp(1.5 * self.ureg.m, 2) == 6.0 * self.ureg.m
         ureg = UnitRegistry(autoconvert_offset_to_baseunit=True)
-        assert np.square(2.0 * ureg.degC) == 4.0 * ureg.degC**2
+        assert np.square(2.0 * ureg.degC) == ureg.Quantity(4.0, ureg.degC**2)
         assert np.hypot(3.0 * ureg.degC, 4.0 * ureg.degC) == 5.0 * ureg.degC
         assert np.ldexp(1.0 * ureg.degC, 2) == 4.0 * ureg.degC
 
