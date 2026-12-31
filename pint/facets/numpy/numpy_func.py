@@ -592,10 +592,11 @@ def _subtract(x1, x2, *args, **kwargs):
 
 @implements("meshgrid", "function")
 def _meshgrid(*xi, **kwargs):
-    # Simply need to map input units to onto list of outputs
-    input_units = (x.units for x in xi)
-    res = np.meshgrid(*(x.m for x in xi), **kwargs)
-    return [out * unit for out, unit in zip(res, input_units)]
+    grids = np.meshgrid(*(x.m if _is_quantity(x) else x for x in xi), **kwargs)
+    return [
+        x._REGISTRY.Quantity(grid, x.units) if _is_quantity(x) else grid
+        for x, grid in zip(xi, grids)
+    ]
 
 
 @implements("full_like", "function")
