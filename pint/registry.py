@@ -639,7 +639,7 @@ class LazyRegistry[QuantityT: Quantity, UnitT: Unit]:
         self._after_init()
 
     def __getattr__(self, item):
-        if item == "_on_redefinition":
+        if item in ("on_redefinition", "_on_redefinition"):
             return "raise"
         self.__init()
         return getattr(self, item)

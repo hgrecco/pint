@@ -421,6 +421,17 @@ class GenericPlainRegistry[QuantityT: PlainQuantity, UnitT: PlainUnit](
         return iter(sorted(self._units.keys()))
 
     @property
+    def on_redefinition(self) -> str:
+        """Action taken when a definition already exists: 'warn', 'raise', or 'ignore'."""
+        return self._on_redefinition
+
+    @on_redefinition.setter
+    def on_redefinition(self, value: str) -> None:
+        if value not in ("warn", "raise", "ignore"):
+            raise ValueError("on_redefinition must be 'warn', 'raise', or 'ignore'")
+        self._on_redefinition = value
+
+    @property
     def cache_folder(self, /) -> pathlib.Path | None:
         if self._diskcache:
             return self._diskcache.cache_folder
