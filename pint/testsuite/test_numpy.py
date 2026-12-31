@@ -1569,6 +1569,16 @@ class TestNumpyUnclassified(TestNumpyMethods):
             np.fabs(self.q - 2 * self.ureg.m), self.Q_([[1, 0], [1, 2]], "m")
         )
 
+    def test_isin_mixed_numbers_and_quantities(self):
+        self.assertNDArrayEqual(
+            np.isin(self.q, [1, self.Q_(200, "cm")]),
+            np.array([[False, True], [False, False]]),
+        )
+        self.assertNDArrayEqual(
+            np.isin(self.Q_([25, 50, 75], "percent"), [self.Q_(25, "percent"), 0.5]),
+            np.array([True, True, False]),
+        )
+
     def test_isin(self):
         self.assertNDArrayEqual(
             np.isin(self.q, self.Q_([0, 2, 4], "m")),

@@ -718,7 +718,7 @@ def _isin(element, test_elements, assume_unique=False, invert=False):
         compatible_test_elements = []
         for test_element in test_elements:
             if not _is_quantity(test_element):
-                pass
+                test_element = element._REGISTRY.Quantity(test_element, "")
             try:
                 compatible_test_elements.append(test_element.m_as(element.units))
             except DimensionalityError:
