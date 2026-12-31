@@ -1435,6 +1435,21 @@ class TestNumpyUnclassified(TestNumpyMethods):
         helpers.assert_quantity_equal(xx, [[1, 2], [1, 2], [1, 2]] * self.ureg.m)
         helpers.assert_quantity_equal(yy, [[0, 0], [50, 50], [100, 100]] * self.ureg.mm)
 
+    def test_meshgrid_plain_axis(self):
+        x = np.array([1, 2])
+        y = [3, 4, 5] * self.ureg.m
+        xx, yy = np.meshgrid(x, y, indexing="ij", sparse=True)
+        assert isinstance(xx, np.ndarray)
+        np.testing.assert_array_equal(xx, [[1], [2]])
+        helpers.assert_quantity_equal(yy, [[3, 4, 5]] * self.ureg.m)
+
+    def test_meshgrid_offset_unit(self):
+        temperature = self.Q_([0, 20], "degC")
+        time = [1, 2] * self.ureg.s
+        tt, ss = np.meshgrid(temperature, time)
+        helpers.assert_quantity_equal(tt, self.Q_([[0, 20], [0, 20]], "degC"))
+        helpers.assert_quantity_equal(ss, [[1, 1], [2, 2]] * self.ureg.s)
+
     def test_isclose_numpy_func(self):
         q2 = [[1000.05, 2000], [3000.00007, 4001]] * self.ureg.mm
         self.assertNDArrayEqual(
