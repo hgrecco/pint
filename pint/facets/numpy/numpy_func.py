@@ -329,6 +329,10 @@ def implement_func(func_type, func_str, input_units=None, output_unit=None):
             args = (args[0], args[1].to(args[0].units), *args[2:])
 
         first_input_units = _get_first_input_units(args, kwargs)
+        if len(args) > 5 and func_str in ("sum", "nansum"):
+            # Normalize positional initial (sixth argument) and any trailing where.
+            kwargs = signature(func).bind(*args, **kwargs).arguments
+            args = (kwargs.pop("a"),)
         if input_units is None and kwargs.get("initial") is not None:
             # Convert `initial` like amax/amin do: a bare non-zero number raises.
             kwargs = {

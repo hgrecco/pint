@@ -515,6 +515,16 @@ class TestNumpyMathematicalFunctions(TestNumpyMethods):
             np.nansum(self.q_nan, initial=100)
         assert np.nansum(self.q_nan, initial=0) == 6 * self.ureg.m
 
+    @pytest.mark.parametrize("name", ["sum", "nansum"])
+    def test_sum_positional_initial(self, name):
+        func = getattr(np, name)
+        initial = 100 * self.ureg.cm
+        result = func(self.q, 1, None, None, True, initial, [True, False])
+        helpers.assert_quantity_equal(result, self.Q_([[2], [4]], "m"))
+        for invalid in (1 * self.ureg.s, 1):
+            with pytest.raises(DimensionalityError):
+                func(self.q, None, None, None, False, invalid)
+
     def test_cumprod(self):
         with pytest.raises(DimensionalityError):
             self.q.cumprod()
