@@ -12,6 +12,7 @@ from __future__ import annotations
 import copy
 import datetime
 import locale
+import math
 import numbers
 import operator
 from collections.abc import Callable, Iterable, Iterator, Sequence
@@ -653,6 +654,11 @@ class PlainQuantity(PrettyIPython, SharedRegistryObject, Generic[MagnitudeT_co])
     def __complex__(self: PlainQuantity[opt.CanComplex]) -> complex:
         if self.dimensionless:
             return complex(self._convert_magnitude_not_inplace(UnitsContainer()))
+        raise DimensionalityError(self._units, "dimensionless")
+
+    def __trunc__(self) -> int:
+        if self.dimensionless:
+            return math.trunc(self._convert_magnitude_not_inplace(UnitsContainer()))
         raise DimensionalityError(self._units, "dimensionless")
 
     @check_implemented
