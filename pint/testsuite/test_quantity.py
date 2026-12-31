@@ -1291,6 +1291,13 @@ class TestQuantityBasicMath(QuantityTestCase):
             with pytest.raises(DimensionalityError):
                 fun(z)
 
+    def test_quantity_trunc(self) -> None:
+        assert math.trunc(self.Q_(-4.7, None)) == -4
+        assert math.trunc(self.Q_(4.7, None)) == 4
+        assert math.trunc(self.Q_(4700, "m/km")) == 4
+        with pytest.raises(DimensionalityError):
+            math.trunc(self.Q_(4.7, "meter"))
+
 
 # TODO: do not subclass from QuantityTestCase
 class TestQuantityNeutralAdd(QuantityTestCase):
