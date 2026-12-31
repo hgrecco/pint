@@ -164,6 +164,12 @@ straight away, including for units derived from it:
    >>> print(ureg2.Quantity(1, "ton").to("kg"))
    1000.0 kilogram
 
+To change the policy on an existing registry, set its
+:attr:`~pint.UnitRegistry.on_redefinition` attribute to ``"ignore"``, ``"warn"``
+or ``"raise"``. This also works on the shared registry returned by
+:func:`~pint.get_application_registry`; changing it affects subsequent
+definitions by all users of that registry.
+
 Each redefinition rebuilds the registry's cache. To redefine many units, pass
 ``rebuild_cache=False`` to ``define`` or ``load_definitions`` and the cache is
 rebuilt once, by the next call without it:

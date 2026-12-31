@@ -10,12 +10,14 @@ from pint import (
     ApplicationRegistry,
     Measurement,
     Quantity,
+    RedefinitionError,
     UndefinedUnitError,
     Unit,
     UnitRegistry,
     get_application_registry,
     set_application_registry,
 )
+from pint.registry import LazyRegistry
 from pint.testsuite import helpers
 
 
@@ -25,6 +27,26 @@ def isolate_application_registry(monkeypatch):
 
     new = ApplicationRegistry(UnitRegistry())
     monkeypatch.setattr(pint, "application_registry", new)
+
+
+def test_change_redefinition_policy():
+    lazy = LazyRegistry()
+    registry = ApplicationRegistry(lazy)
+    assert registry.on_redefinition == "raise"
+    assert isinstance(lazy, LazyRegistry)
+
+    registry.define("widget = 2 * meter")
+    registry.on_redefinition = "ignore"
+    registry.define("widget = 3 * meter")
+    assert registry.Quantity(1, "widget").to("meter").magnitude == 3
+
+    with pytest.raises(ValueError, match="on_redefinition"):
+        registry.on_redefinition = "typo"
+    assert registry.on_redefinition == "ignore"
+
+    registry.on_redefinition = "raise"
+    with pytest.raises(RedefinitionError):
+        registry.define("widget = 4 * meter")
 
 
 class TestDefaultApplicationRegistry:
