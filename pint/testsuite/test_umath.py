@@ -413,6 +413,16 @@ class TestMathUfuncs(TestUFuncs):
         helpers.assert_quantity_almost_equal(np.mod(x1, x2), x1 % x2)
         helpers.assert_quantity_almost_equal(np.floor_divide(x1, x2), x1 // x2)
 
+    @pytest.mark.parametrize("func", ["mod", "remainder", "fmod", "floor_divide"])
+    def test_mod_floor_divide_incompatible_units(self, func):
+        # Like the % and // operators, a divisor of another physical dimension raises
+        # instead of being used by its magnitude.
+        x1 = self.Q_([7.0, -7.0], "m")
+        with pytest.raises(DimensionalityError):
+            getattr(np, func)(x1, self.Q_(200.0, "s"))
+        with pytest.raises(DimensionalityError):
+            getattr(np, func)(x1, self.Q_(2.0, "s"))
+
     def test_absolute(self):
         self._test1(np.absolute, (self.q2, self.qs, self.qless, self.qi), (), "same")
 
