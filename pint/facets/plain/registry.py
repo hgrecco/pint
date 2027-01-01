@@ -34,7 +34,6 @@ from collections import defaultdict
 from collections.abc import Callable, Generator, Iterable, Iterator
 from decimal import Decimal
 from fractions import Fraction
-from math import isnan
 from numbers import Number
 from token import NAME, NUMBER
 from tokenize import TokenInfo
@@ -63,7 +62,7 @@ from ..._typing import (
     Scalar,
     UnitLike,
 )
-from ...compat import coerce_scalar, is_ndarray_or_duck
+from ...compat import coerce_scalar, is_ndarray_or_duck, isnan
 from ...errors import (
     DimensionalityError,
     OffsetUnitCalculusError,
@@ -1045,7 +1044,9 @@ class GenericPlainRegistry[QuantityT: PlainQuantity, UnitT: PlainUnit](
                 # while NaN factors from the same unit (e.g. truckload appearing
                 # via kilotruckload) can still cancel correctly.
                 scale_key = (
-                    (key, "nan") if isnan(reg.converter.scale) else reg.converter.scale
+                    (key, "nan")
+                    if isnan(reg.converter.scale, True)
+                    else reg.converter.scale
                 )
                 if exp2 < 0:
                     fraction["denominator"][scale_key] = (
