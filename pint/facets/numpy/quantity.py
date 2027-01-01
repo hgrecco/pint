@@ -151,8 +151,9 @@ class NumpyQuantity[MagnitudeT: Magnitude](PlainQuantity[MagnitudeT]):
         return self.__class__(self.magnitude.clip(min, max, out, **kwargs), self._units)
 
     def fill(self: NumpyQuantity, value) -> None:
-        self._units = value._units
-        return self.magnitude.fill(value.magnitude)
+        units = value._units
+        self.magnitude.fill(value.magnitude)
+        self._units = units
 
     def put(self: NumpyQuantity, indices, values, mode="raise") -> None:
         if isinstance(values, self.__class__):

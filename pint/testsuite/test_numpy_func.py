@@ -225,6 +225,13 @@ class TestNumPyFuncUtils(TestNumpyMethods):
         # TODO (#905 follow-up): test that NotImplemented is returned when upcast types
         # present
 
+    def test_failed_fill_preserves_units(self):
+        q = self.q
+        with pytest.raises(ValueError):
+            q.fill(self.Q_([5, 6], "s"))
+        assert q.units == self.ureg.m
+        self.assertNDArrayEqual(q.magnitude, self.q.magnitude)
+
     def test_trapezoid(self):
         with ExitStack() as stack:
             stack.callback(
