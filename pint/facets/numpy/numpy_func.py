@@ -322,11 +322,21 @@ def implement_func(func_type, func_str, input_units=None, output_unit=None):
             and len(args) >= 2
             and _is_quantity(args[0])
             and _is_quantity(args[1])
-            and args[0].dimensionality == args[1].dimensionality
         ):
-            # Like the % and // operators, express the divisor in the units of the
-            # dividend, otherwise e.g. np.mod(7 m, 200 cm) computes 7 % 200.
-            args = (args[0], args[1].to(args[0].units), *args[2:])
+            if args[0].dimensionality == args[1].dimensionality:
+                # Like the % and // operators, express the divisor in the units of
+                # the dividend, otherwise e.g. np.mod(7 m, 200 cm) computes 7 % 200.
+                args = (args[0], args[1].to(args[0].units), *args[2:])
+            elif not args[1].dimensionless:
+                # A divisor of another physical dimension cannot be used by its
+                # magnitude: np.mod(7 m, 200 s) would compute 7 % 200. Raise like the
+                # operators. A dimensionless divisor still works like a plain number.
+                raise DimensionalityError(
+                    args[1].units,
+                    args[0].units,
+                    args[1].dimensionality,
+                    args[0].dimensionality,
+                )
 
         first_input_units = _get_first_input_units(args, kwargs)
         if input_units is None and kwargs.get("initial") is not None:
