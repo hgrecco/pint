@@ -236,6 +236,12 @@ class TestSystem(QuantityTestCase):
         assert round(abs(c[0] - 1.0 / 2.54), 7) == 0
         assert c[1] == {"inch": 1}
 
+        # Requesting a non-default system must not poison the default-system cache.
+        default_m = ureg.get_base_units("meter")
+        cgs_m = ureg.get_base_units("meter", system="cgs")
+        assert cgs_m[1] == {"centimeter": 1}
+        assert ureg.get_base_units("meter") == default_m
+
     def test_get_base_units_different_exponent(self):
         sysname = "mysys3"
         ureg = UnitRegistry()
